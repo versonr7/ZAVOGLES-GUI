@@ -41,6 +41,9 @@ pub const GL_TEXTURE0: c_int = 0x84C0;
 pub const GL_ACTIVE_TEXTURE: c_int = 0x84E0;
 pub const GL_TEXTURE_MIN_FILTER: c_int = 0x2801;
 pub const GL_TEXTURE_MAG_FILTER: c_int = 0x2800;
+pub const GL_TEXTURE_WRAP_S: c_int = 0x2802;
+pub const GL_TEXTURE_WRAP_T: c_int = 0x2803;
+pub const GL_CLAMP_TO_EDGE: c_int = 0x812F;
 pub const GL_LINEAR: c_int = 0x2601;
 pub const GL_BLEND: c_int = 0x0BE2;
 pub const GL_SRC_ALPHA: c_int = 0x0302;
@@ -484,6 +487,8 @@ impl Texture {
             );
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
         }
         Ok(())
     }
@@ -576,11 +581,12 @@ impl<const MAX_VERTICES: usize, const MAX_INDICES: usize> BatchRenderer<MAX_VERT
         })
     }
     pub fn begin_frame(&mut self) {
-        self.vertex_count = 0;
-        self.index_count = 0;
-        if let Some(ref white) = self.white_texture {
-            self.current_texture = white.handle();
-        }
+    self.vertex_count = 0;
+    self.index_count = 0;
+    self.is_msdf = false; // ✅ الافتراضي دائماً: صور عادية
+    if let Some(ref white) = self.white_texture {
+        self.current_texture = white.handle();
+    }
     }
     pub fn draw_quad(&mut self, rect: Rect, uv: Rect, color: Color) {
         if self.vertex_count + 4 > MAX_VERTICES || self.index_count + 6 > MAX_INDICES {

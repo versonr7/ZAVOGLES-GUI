@@ -6,17 +6,13 @@ import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
-import android.view.View;
 import android.util.Log;
 
 public class ZavoglesActivity extends Activity implements SurfaceHolder.Callback {
     private static final String TAG = "ZAVOGLES";
 
-    static {
-        System.loadLibrary("za_app");
-    }
+    static { System.loadLibrary("za_app"); }
 
-    // Native methods
     public static native void nativeOnCreate();
     public static native void nativeOnSurfaceCreated(Surface surface);
     public static native void nativeOnSurfaceChanged(int width, int height);
@@ -29,74 +25,84 @@ public class ZavoglesActivity extends Activity implements SurfaceHolder.Callback
     public static native void nativeOnRenderThreadExit();
 
     private SurfaceView surfaceView;
-    private boolean running = false;
+    private volatile boolean running = false;      // ✅ volatile: رؤية صحيحة بين الخيوط
+    private volatile boolean surfaceValid = false; // ✅ هل السطح موجود حالياً؟
     private Thread renderThread;
+    private final Object threadLock = new Object();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Log.i(TAG, "Activity onCreate");
-        
         surfaceView = new SurfaceView(this);
         surfaceView.getHolder().addCallback(this);
         setContentView(surfaceView);
-        
         nativeOnCreate();
+    }
+
+    private void startRenderThread() {
+        synchronized (threadLock) {
+            if (renderThread != null && renderThread.isAlive()) return;
+            running = true;
+            renderThread = new Thread(this::renderLoop, "ZA-Render");
+            renderThread.start();
+        }
+    }
+
+    private void stopRenderThread() {
+        Thread t;
+        synchronized (threadLock) {
+            running = false;
+            t = renderThread;
+            renderThread = null;
+        }
+        if (t != null) {
+            try { t.join(2000); } // الخيط ينظف GL بنفسه قبل ما نكمل
+            catch (InterruptedException e) { Log.e(TAG, "join interrupted", e); }
+        }
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         Log.i(TAG, "Activity onPause");
-        running = false;
-        if (renderThread != null) {
-            try {
-                renderThread.join(100);
-            } catch (InterruptedException e) {
-                Log.e(TAG, "join interrupted", e);
-            }
-        }
         nativeOnPause();
+        stopRenderThread();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         nativeOnResume();
-        // ✅ لا تبدأ الخيط هنا. اتركه فقط في surfaceCreated.
+        // ✅ إذا السطح بعده موجود (pause بدون هدم السطح): أعد بناء السياق والخيط
+        if (surfaceValid) {
+            nativeOnSurfaceCreated(surfaceView.getHolder().getSurface());
+            startRenderThread();
+        }
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
         Log.i(TAG, "Activity onDestroy");
+        stopRenderThread();
         nativeOnDestroy();
     }
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        int action = event.getActionMasked();
-        float x = event.getX();
-        float y = event.getY();
-        nativeOnTouch(x, y, action);
+        nativeOnTouch(event.getX(), event.getY(), event.getActionMasked());
         return true;
     }
 
-    // SurfaceHolder.Callback
     @Override
-public void surfaceCreated(SurfaceHolder holder) {
-    Log.i(TAG, "Surface created");
-
-    // ✅ إصلاح Claude: لا تبدأ خيطًا جديدًا إذا ما زال القديم يعمل
-    if (renderThread != null && renderThread.isAlive()) {
-        return;
+    public void surfaceCreated(SurfaceHolder holder) {
+        Log.i(TAG, "Surface created");
+        stopRenderThread(); // ✅ لا تتجاهل السطح الجديد: وكّف القديم ونظّف أولاً
+        surfaceValid = true;
+        nativeOnSurfaceCreated(holder.getSurface());
+        startRenderThread();
     }
-
-    nativeOnSurfaceCreated(holder.getSurface());
-    running = true;
-    renderThread = new Thread(this::renderLoop);
-    renderThread.start();
-}
 
     @Override
     public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
@@ -107,29 +113,17 @@ public void surfaceCreated(SurfaceHolder holder) {
     @Override
     public void surfaceDestroyed(SurfaceHolder holder) {
         Log.i(TAG, "Surface destroyed");
-        running = false;
-        if (renderThread != null) {
-            try {
-                renderThread.join(); // ننتظر الخيط الحالي لين يوقف
-            } catch (InterruptedException e) {
-                Log.e(TAG, "Render thread interrupted", e);
-            }
-            renderThread = null;
-        }
-        // ✅ إخبار الجانب الأصلي أن السطح انتهى
-        nativeOnSurfaceDestroyed(); 
+        surfaceValid = false;
+        stopRenderThread(); // join قبل ما ينهدم السطح فعلياً
+        nativeOnSurfaceDestroyed();
     }
 
     private void renderLoop() {
         while (running) {
             nativeOnFrame();
-            try {
-                Thread.sleep(16);
-            } catch (InterruptedException e) {
-                break;
-            }
+            try { Thread.sleep(16); }
+            catch (InterruptedException e) { break; }
         }
-        // بعد الخروج من الحلقة، نظّف موارد GL على نفس الخيط
-        nativeOnRenderThreadExit();
+        nativeOnRenderThreadExit(); // تنظيف GL على نفس خيط الرسم ✅
     }
 }

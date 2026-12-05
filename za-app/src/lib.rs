@@ -136,17 +136,28 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnSurfaceCre
             let w = win.width();
             let h = win.height();
 
-            // ✅ لا تلمس GL_CTX إذا كان موجوداً، فقط إذا كان null أنشئه
-            if GL_CTX.load(Ordering::Acquire).is_null() {
-                match GlContext::from_window(win) {
-                    Ok(ctx) => {
-                        GL_CTX_STORAGE.write(ctx);
-                        GL_CTX.store(GL_CTX_STORAGE.as_mut_ptr(), Ordering::Release);
-                        logfox!("ZAVOGLES", "EGL context created");
-                    }
-                    Err(e) => logfox!("ZAVOGLES", "ERROR: GlContext failed: {}", e),
-                }
-            }
+            let ctx_ptr = GL_CTX.load(Ordering::Acquire);
+if ctx_ptr.is_null() {
+    match GlContext::from_window(win) {
+        Ok(ctx) => {
+            GL_CTX_STORAGE.write(ctx);
+            GL_CTX.store(GL_CTX_STORAGE.as_mut_ptr(), Ordering::Release);
+            logfox!("ZAVOGLES", "EGL context created");
+        }
+        Err(e) => logfox!("ZAVOGLES", "ERROR: GlContext failed: {}", e),
+    }
+} else {
+    // ✅ سياق موجود: حدّث السطح بدل تجاهل النافذة الجديدة
+    let ctx = &mut *ctx_ptr;
+    if let Err(e) = ctx.update_surface(win) {
+        logfox!("ZAVOGLES", "ERROR: update_surface failed: {}", e);
+        return;
+    }
+    if let Err(e) = ctx.make_current() {
+        logfox!("ZAVOGLES", "ERROR: make_current failed: {}", e);
+        return;
+    }
+}
             // تحديث الأبعاد دائماً
             WIDTH.store(w, Ordering::Release);
             HEIGHT.store(h, Ordering::Release);
@@ -192,6 +203,9 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnResume(
     _class: *mut c_void,
 ) {
     logfox!("ZAVOGLES", "Native onResume");
+if !GL_CTX.load(Ordering::Acquire).is_null() {
+    RUNNING.store(true, Ordering::Release);
+}
 }
 
 #[no_mangle]
