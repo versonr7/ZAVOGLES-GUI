@@ -138,7 +138,7 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnSurfaceCre
             let w = win.width();
             let h = win.height();
 
-                        let ctx_ptr = GL_CTX.load(Ordering::Acquire);
+            let ctx_ptr = GL_CTX.load(Ordering::Acquire);
             if ctx_ptr.is_null() {
                 match GlContext::from_window(win) {
                     Ok(ctx) => {
@@ -161,12 +161,6 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnSurfaceCre
                 NEED_MAKE_CURRENT.store(true, Ordering::Release);
             }
 
-    if let Err(e) = ctx.make_current() {
-        logfox!("ZAVOGLES", "ERROR: make_current failed: {}", e);
-        return;
-    }
-}
-            // تحديث الأبعاد دائماً
             WIDTH.store(w, Ordering::Release);
             HEIGHT.store(h, Ordering::Release);
             INITIALIZED.store(true, Ordering::Release);
