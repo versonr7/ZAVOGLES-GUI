@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 FONT_PATH = "/usr/share/fonts/dejavu/DejaVuSans.ttf"
 ATLAS_SIZE = 1024
-FONT_SIZE = 32
+FONT_SIZE = 48
 GLYPHS_PER_ROW = 16
 START_CHAR, END_CHAR = 32, 127
 OUTPUT_DIR = "assets"

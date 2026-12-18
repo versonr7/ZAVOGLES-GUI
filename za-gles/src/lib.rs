@@ -526,7 +526,8 @@ pub struct BatchRenderer<const MAX_VERTICES: usize, const MAX_INDICES: usize> {
     program: Option<Program>,
     white_texture: Option<Texture>,
     current_texture: c_int,
-    pub is_msdf: bool, // ✅ الحقل الجديد
+    pub is_msdf: bool,
+    pub px_range: f32, // ✅ الحقل الجديد
     u_matrix: c_int,
     u_time: c_int,
     u_wave_amp: c_int,
@@ -592,6 +593,7 @@ impl<const MAX_VERTICES: usize, const MAX_INDICES: usize> BatchRenderer<MAX_VERT
             white_texture: Some(white_tex),
             current_texture: white_handle,
             is_msdf: false,
+            px_range: 8.0,
             u_matrix,
             u_time,
             u_wave_amp,
@@ -605,6 +607,7 @@ impl<const MAX_VERTICES: usize, const MAX_INDICES: usize> BatchRenderer<MAX_VERT
     self.vertex_count = 0;
     self.index_count = 0;
     self.is_msdf = false; // ✅ الافتراضي دائماً: صور عادية
+    self.px_range = 8.0; 
     if let Some(ref white) = self.white_texture {
         self.current_texture = white.handle();
     }
@@ -637,7 +640,7 @@ impl<const MAX_VERTICES: usize, const MAX_INDICES: usize> BatchRenderer<MAX_VERT
             prog.set_f32(self.u_time, time);
             prog.set_f32(self.u_wave_amp, wave_amp);
             prog.set_f32(self.u_wave_freq, wave_freq);
-            prog.set_f32(self.u_px_range, 4.0);
+            prog.set_f32(self.u_px_range, self.px_range);
             prog.set_f32(self.u_is_msdf, if self.is_msdf { 1.0 } else { 0.0 });
             prog.set_i32(self.u_texture, 0);
                 glActiveTexture(GL_TEXTURE0);

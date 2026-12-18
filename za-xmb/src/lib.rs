@@ -124,6 +124,7 @@ pub fn draw_xmb_text<const V: usize, const I: usize>(
     let spacing = w * 0.30;
     let start_x = w * 0.20;
     let scale = (h * 0.050) / font.line_height;
+    batch.px_range = 8.0 * scale;
 
     for (i, cat) in categories.iter().enumerate() {
         let x = start_x + (i as f32 * spacing);
