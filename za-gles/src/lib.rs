@@ -371,7 +371,7 @@ impl Program {
     pub fn bind_attrib_location(&self, index: c_int, name: &str) {
         let mut name_buf = [0u8; 64];
         let len = name.len().min(63);
-        name_buf[..len].copy_from_slice(name.as_bytes());
+        name_buf[..len].copy_from_slice(&name.as_bytes()[..len]);
         unsafe { glBindAttribLocation(self.handle, index, name_buf.as_ptr() as *const c_char); }
     }
     pub fn new() -> Result<Self, i32> {
@@ -393,7 +393,7 @@ impl Program {
     pub fn uniform_location(&self, name: &str) -> c_int {
         let mut name_buf = [0u8; 64];
         let len = name.len().min(63);
-        name_buf[..len].copy_from_slice(name.as_bytes());
+        name_buf[..len].copy_from_slice(&name.as_bytes()[..len]);
         unsafe { glGetUniformLocation(self.handle, name_buf.as_ptr() as *const c_char) }
     }
     pub fn set_mat4(&self, loc: c_int, mat: &Mat4) {
@@ -527,6 +527,13 @@ pub struct BatchRenderer<const MAX_VERTICES: usize, const MAX_INDICES: usize> {
     white_texture: Option<Texture>,
     current_texture: c_int,
     pub is_msdf: bool, // ✅ الحقل الجديد
+    u_matrix: c_int,
+    u_time: c_int,
+    u_wave_amp: c_int,
+    u_wave_freq: c_int,
+    u_px_range: c_int,
+    u_is_msdf: c_int,
+    u_texture: c_int,
 }
 
 impl<const MAX_VERTICES: usize, const MAX_INDICES: usize> BatchRenderer<MAX_VERTICES, MAX_INDICES> {
@@ -544,6 +551,13 @@ impl<const MAX_VERTICES: usize, const MAX_INDICES: usize> BatchRenderer<MAX_VERT
         prog.attach_shader(&vs);
         prog.attach_shader(&fs);
         prog.link()?;
+        let u_matrix = prog.uniform_location("u_matrix");
+        let u_time = prog.uniform_location("u_time");
+        let u_wave_amp = prog.uniform_location("u_wave_amp");
+        let u_wave_freq = prog.uniform_location("u_wave_freq");
+        let u_px_range = prog.uniform_location("u_px_range");
+        let u_is_msdf = prog.uniform_location("u_is_msdf");
+        let u_texture = prog.uniform_location("u_texture");
 
         let white_tex = Texture::new()?;
         let white_pixel: [u8; 4] = [255, 255, 255, 255];
@@ -577,7 +591,14 @@ impl<const MAX_VERTICES: usize, const MAX_INDICES: usize> BatchRenderer<MAX_VERT
             program: Some(prog),
             white_texture: Some(white_tex),
             current_texture: white_handle,
-            is_msdf: false, // ✅ القيمة الافتراضية: صور عادية
+            is_msdf: false,
+            u_matrix,
+            u_time,
+            u_wave_amp,
+            u_wave_freq,
+            u_px_range,
+            u_is_msdf,
+            u_texture,
         })
     }
     pub fn begin_frame(&mut self) {
@@ -610,15 +631,15 @@ impl<const MAX_VERTICES: usize, const MAX_INDICES: usize> BatchRenderer<MAX_VERT
             vbo.upload(&self.vertices[..self.vertex_count], GL_DYNAMIC_DRAW);
         }
         if let Some(ref prog) = self.program {
-            prog.use_program();
-            prog.set_mat4(prog.uniform_location("u_matrix"), matrix);
-            prog.set_f32(prog.uniform_location("u_time"), time);
-            prog.set_f32(prog.uniform_location("u_wave_amp"), wave_amp);
-            prog.set_f32(prog.uniform_location("u_wave_freq"), wave_freq);
-            prog.set_f32(prog.uniform_location("u_px_range"), 4.0);
-            prog.set_f32(prog.uniform_location("u_is_msdf"), if self.is_msdf { 1.0 } else { 0.0 });
-            prog.set_i32(prog.uniform_location("u_texture"), 0);
-            unsafe {
+            
+            unsafe {prog.use_program();
+            prog.set_mat4(self.u_matrix, matrix);
+            prog.set_f32(self.u_time, time);
+            prog.set_f32(self.u_wave_amp, wave_amp);
+            prog.set_f32(self.u_wave_freq, wave_freq);
+            prog.set_f32(self.u_px_range, 4.0);
+            prog.set_f32(self.u_is_msdf, if self.is_msdf { 1.0 } else { 0.0 });
+            prog.set_i32(self.u_texture, 0);
                 glActiveTexture(GL_TEXTURE0);
                 glBindTexture(GL_TEXTURE_2D, self.current_texture);
             }
@@ -704,12 +725,11 @@ pub struct GlContext {
 }
 
 impl GlContext {
-    pub fn setup_gl_state(&self) {
+        pub fn setup_gl_state(&self) {
         unsafe {
             glClearColor(0.0, 0.0, 0.0, 1.0);
             glEnable(GL_BLEND);
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-            glEnable(GL_TEXTURE_2D);
         }
     }
 

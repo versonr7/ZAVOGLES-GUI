@@ -1,4 +1,4 @@
-// Auto-generated MSDF Glyphs
+// Auto-generated SDF Glyphs
 use za_gles::font::Glyph;
 
 pub const FONT_GLYPHS: [Option<Glyph>; 95] = [
@@ -6,570 +6,570 @@ pub const FONT_GLYPHS: [Option<Glyph>; 95] = [
     Some(Glyph {
         uv_x: 0.0f32, uv_y: 0.0f32, uv_w: 0.0f32, uv_h: 0.0f32,
         width: 0.0f32, height: 0.0f32,
-        advance: 16.0f32, x_offset: 0.0, y_offset: 0.0,
+        advance: 10.0f32, x_offset: 0.0f32, y_offset: 0.0f32,
     }),
     // '!'
     Some(Glyph {
-        uv_x: 0.0722656f32, uv_y: 0.0f32, uv_w: 0.0410156f32, uv_h: 0.0605469f32,
+        uv_x: 0.0830078f32, uv_y: 0.015625f32, uv_w: 0.0205078f32, uv_h: 0.0302734f32,
         width: 21.0f32, height: 31.0f32,
-        advance: 15.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 13.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // '"'
     Some(Glyph {
-        uv_x: 0.132812f32, uv_y: 0.0f32, uv_w: 0.0449219f32, uv_h: 0.0605469f32,
+        uv_x: 0.144531f32, uv_y: 0.015625f32, uv_w: 0.0224609f32, uv_h: 0.0302734f32,
         width: 23.0f32, height: 31.0f32,
-        advance: 17.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 15.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // '#'
     Some(Glyph {
-        uv_x: 0.183594f32, uv_y: 0.0f32, uv_w: 0.0683594f32, uv_h: 0.0605469f32,
+        uv_x: 0.201172f32, uv_y: 0.015625f32, uv_w: 0.0341797f32, uv_h: 0.0302734f32,
         width: 35.0f32, height: 31.0f32,
-        advance: 29.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 27.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // '$'
     Some(Glyph {
-        uv_x: 0.253906f32, uv_y: -0.00585938f32, uv_w: 0.0546875f32, uv_h: 0.0742188f32,
+        uv_x: 0.267578f32, uv_y: 0.0136719f32, uv_w: 0.0273438f32, uv_h: 0.0371094f32,
         width: 28.0f32, height: 38.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 1.0f32,
     }),
     // '%'
     Some(Glyph {
-        uv_x: 0.306641f32, uv_y: 0.0f32, uv_w: 0.0742188f32, uv_h: 0.0605469f32,
+        uv_x: 0.325195f32, uv_y: 0.015625f32, uv_w: 0.0371094f32, uv_h: 0.0302734f32,
         width: 38.0f32, height: 31.0f32,
-        advance: 32.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 30.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // '&'
     Some(Glyph {
-        uv_x: 0.373047f32, uv_y: 0.0f32, uv_w: 0.0644531f32, uv_h: 0.0605469f32,
+        uv_x: 0.389648f32, uv_y: 0.015625f32, uv_w: 0.0322266f32, uv_h: 0.0302734f32,
         width: 33.0f32, height: 31.0f32,
-        advance: 27.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 25.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // "'"
     Some(Glyph {
-        uv_x: 0.451172f32, uv_y: 0.0f32, uv_w: 0.0332031f32, uv_h: 0.0605469f32,
+        uv_x: 0.459961f32, uv_y: 0.015625f32, uv_w: 0.0166016f32, uv_h: 0.0302734f32,
         width: 17.0f32, height: 31.0f32,
-        advance: 11.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 9.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // '('
     Some(Glyph {
-        uv_x: 0.511719f32, uv_y: -0.00585938f32, uv_w: 0.0390625f32, uv_h: 0.0722656f32,
+        uv_x: 0.521484f32, uv_y: 0.0146484f32, uv_w: 0.0195312f32, uv_h: 0.0361328f32,
         width: 20.0f32, height: 37.0f32,
-        advance: 14.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 12.0f32, x_offset: -4.0f32, y_offset: 2.0f32,
     }),
     // ')'
     Some(Glyph {
-        uv_x: 0.574219f32, uv_y: -0.00585938f32, uv_w: 0.0390625f32, uv_h: 0.0722656f32,
+        uv_x: 0.583984f32, uv_y: 0.0146484f32, uv_w: 0.0195312f32, uv_h: 0.0361328f32,
         width: 20.0f32, height: 37.0f32,
-        advance: 14.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 12.0f32, x_offset: -4.0f32, y_offset: 2.0f32,
     }),
     // '*'
     Some(Glyph {
-        uv_x: 0.632812f32, uv_y: 0.0f32, uv_w: 0.046875f32, uv_h: 0.0605469f32,
+        uv_x: 0.644531f32, uv_y: 0.015625f32, uv_w: 0.0234375f32, uv_h: 0.0302734f32,
         width: 24.0f32, height: 31.0f32,
-        advance: 18.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 16.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // '+'
     Some(Glyph {
-        uv_x: 0.683594f32, uv_y: 0.00195312f32, uv_w: 0.0683594f32, uv_h: 0.0566406f32,
+        uv_x: 0.701172f32, uv_y: 0.0175781f32, uv_w: 0.0341797f32, uv_h: 0.0283203f32,
         width: 35.0f32, height: 29.0f32,
-        advance: 29.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 27.0f32, x_offset: -4.0f32, y_offset: 5.0f32,
     }),
     // ','
     Some(Glyph {
-        uv_x: 0.763672f32, uv_y: 0.015625f32, uv_w: 0.0351562f32, uv_h: 0.03125f32,
+        uv_x: 0.772461f32, uv_y: 0.0341797f32, uv_w: 0.0175781f32, uv_h: 0.015625f32,
         width: 18.0f32, height: 16.0f32,
-        advance: 12.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 10.0f32, x_offset: -4.0f32, y_offset: 22.0f32,
     }),
     // '-'
     Some(Glyph {
-        uv_x: 0.824219f32, uv_y: 0.0136719f32, uv_w: 0.0390625f32, uv_h: 0.0351562f32,
+        uv_x: 0.833984f32, uv_y: 0.0283203f32, uv_w: 0.0195312f32, uv_h: 0.0175781f32,
         width: 20.0f32, height: 18.0f32,
-        advance: 14.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 12.0f32, x_offset: -4.0f32, y_offset: 16.0f32,
     }),
     // '.'
     Some(Glyph {
-        uv_x: 0.888672f32, uv_y: 0.0195312f32, uv_w: 0.0351562f32, uv_h: 0.0234375f32,
+        uv_x: 0.897461f32, uv_y: 0.0341797f32, uv_w: 0.0175781f32, uv_h: 0.0117188f32,
         width: 18.0f32, height: 12.0f32,
-        advance: 12.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 10.0f32, x_offset: -4.0f32, y_offset: 22.0f32,
     }),
     // '/'
     Some(Glyph {
-        uv_x: 0.949219f32, uv_y: -0.00195312f32, uv_w: 0.0371094f32, uv_h: 0.0664062f32,
+        uv_x: 0.958984f32, uv_y: 0.015625f32, uv_w: 0.0185547f32, uv_h: 0.0332031f32,
         width: 19.0f32, height: 34.0f32,
-        advance: 13.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 11.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // '0'
     Some(Glyph {
-        uv_x: 0.00390625f32, uv_y: 0.0625f32, uv_w: 0.0546875f32, uv_h: 0.0605469f32,
+        uv_x: 0.0175781f32, uv_y: 0.078125f32, uv_w: 0.0273438f32, uv_h: 0.0302734f32,
         width: 28.0f32, height: 31.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // '1'
     Some(Glyph {
-        uv_x: 0.0664062f32, uv_y: 0.0625f32, uv_w: 0.0546875f32, uv_h: 0.0605469f32,
+        uv_x: 0.0800781f32, uv_y: 0.078125f32, uv_w: 0.0273438f32, uv_h: 0.0302734f32,
         width: 28.0f32, height: 31.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // '2'
     Some(Glyph {
-        uv_x: 0.128906f32, uv_y: 0.0625f32, uv_w: 0.0546875f32, uv_h: 0.0605469f32,
+        uv_x: 0.142578f32, uv_y: 0.078125f32, uv_w: 0.0273438f32, uv_h: 0.0302734f32,
         width: 28.0f32, height: 31.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // '3'
     Some(Glyph {
-        uv_x: 0.191406f32, uv_y: 0.0625f32, uv_w: 0.0546875f32, uv_h: 0.0605469f32,
+        uv_x: 0.205078f32, uv_y: 0.078125f32, uv_w: 0.0273438f32, uv_h: 0.0302734f32,
         width: 28.0f32, height: 31.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // '4'
     Some(Glyph {
-        uv_x: 0.253906f32, uv_y: 0.0625f32, uv_w: 0.0546875f32, uv_h: 0.0605469f32,
+        uv_x: 0.267578f32, uv_y: 0.078125f32, uv_w: 0.0273438f32, uv_h: 0.0302734f32,
         width: 28.0f32, height: 31.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // '5'
     Some(Glyph {
-        uv_x: 0.316406f32, uv_y: 0.0625f32, uv_w: 0.0546875f32, uv_h: 0.0605469f32,
+        uv_x: 0.330078f32, uv_y: 0.078125f32, uv_w: 0.0273438f32, uv_h: 0.0302734f32,
         width: 28.0f32, height: 31.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // '6'
     Some(Glyph {
-        uv_x: 0.378906f32, uv_y: 0.0625f32, uv_w: 0.0546875f32, uv_h: 0.0605469f32,
+        uv_x: 0.392578f32, uv_y: 0.078125f32, uv_w: 0.0273438f32, uv_h: 0.0302734f32,
         width: 28.0f32, height: 31.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // '7'
     Some(Glyph {
-        uv_x: 0.441406f32, uv_y: 0.0625f32, uv_w: 0.0546875f32, uv_h: 0.0605469f32,
+        uv_x: 0.455078f32, uv_y: 0.078125f32, uv_w: 0.0273438f32, uv_h: 0.0302734f32,
         width: 28.0f32, height: 31.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // '8'
     Some(Glyph {
-        uv_x: 0.503906f32, uv_y: 0.0625f32, uv_w: 0.0546875f32, uv_h: 0.0605469f32,
+        uv_x: 0.517578f32, uv_y: 0.078125f32, uv_w: 0.0273438f32, uv_h: 0.0302734f32,
         width: 28.0f32, height: 31.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // '9'
     Some(Glyph {
-        uv_x: 0.566406f32, uv_y: 0.0625f32, uv_w: 0.0546875f32, uv_h: 0.0605469f32,
+        uv_x: 0.580078f32, uv_y: 0.078125f32, uv_w: 0.0273438f32, uv_h: 0.0302734f32,
         width: 28.0f32, height: 31.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // ':'
     Some(Glyph {
-        uv_x: 0.636719f32, uv_y: 0.0683594f32, uv_w: 0.0371094f32, uv_h: 0.0488281f32,
+        uv_x: 0.646484f32, uv_y: 0.0839844f32, uv_w: 0.0185547f32, uv_h: 0.0244141f32,
         width: 19.0f32, height: 25.0f32,
-        advance: 13.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 11.0f32, x_offset: -4.0f32, y_offset: 9.0f32,
     }),
     // ';'
     Some(Glyph {
-        uv_x: 0.699219f32, uv_y: 0.0644531f32, uv_w: 0.0371094f32, uv_h: 0.0566406f32,
+        uv_x: 0.708984f32, uv_y: 0.0839844f32, uv_w: 0.0185547f32, uv_h: 0.0283203f32,
         width: 19.0f32, height: 29.0f32,
-        advance: 13.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 11.0f32, x_offset: -4.0f32, y_offset: 9.0f32,
     }),
     // '<'
     Some(Glyph {
-        uv_x: 0.746094f32, uv_y: 0.0664062f32, uv_w: 0.0683594f32, uv_h: 0.0527344f32,
+        uv_x: 0.763672f32, uv_y: 0.0820312f32, uv_w: 0.0341797f32, uv_h: 0.0263672f32,
         width: 35.0f32, height: 27.0f32,
-        advance: 29.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 27.0f32, x_offset: -4.0f32, y_offset: 7.0f32,
     }),
     // '='
     Some(Glyph {
-        uv_x: 0.808594f32, uv_y: 0.0703125f32, uv_w: 0.0683594f32, uv_h: 0.0449219f32,
+        uv_x: 0.826172f32, uv_y: 0.0859375f32, uv_w: 0.0341797f32, uv_h: 0.0224609f32,
         width: 35.0f32, height: 23.0f32,
-        advance: 29.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 27.0f32, x_offset: -4.0f32, y_offset: 11.0f32,
     }),
     // '>'
     Some(Glyph {
-        uv_x: 0.871094f32, uv_y: 0.0664062f32, uv_w: 0.0683594f32, uv_h: 0.0527344f32,
+        uv_x: 0.888672f32, uv_y: 0.0820312f32, uv_w: 0.0341797f32, uv_h: 0.0263672f32,
         width: 35.0f32, height: 27.0f32,
-        advance: 29.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 27.0f32, x_offset: -4.0f32, y_offset: 7.0f32,
     }),
     // '?'
     Some(Glyph {
-        uv_x: 0.943359f32, uv_y: 0.0625f32, uv_w: 0.0488281f32, uv_h: 0.0605469f32,
+        uv_x: 0.956055f32, uv_y: 0.078125f32, uv_w: 0.0244141f32, uv_h: 0.0302734f32,
         width: 25.0f32, height: 31.0f32,
-        advance: 19.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 17.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // '@'
     Some(Glyph {
-        uv_x: -0.0078125f32, uv_y: 0.121094f32, uv_w: 0.078125f32, uv_h: 0.0703125f32,
+        uv_x: 0.0117188f32, uv_y: 0.140625f32, uv_w: 0.0390625f32, uv_h: 0.0351562f32,
         width: 40.0f32, height: 36.0f32,
-        advance: 34.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 32.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'A'
     Some(Glyph {
-        uv_x: 0.0644531f32, uv_y: 0.125f32, uv_w: 0.0585938f32, uv_h: 0.0605469f32,
+        uv_x: 0.0791016f32, uv_y: 0.140625f32, uv_w: 0.0292969f32, uv_h: 0.0302734f32,
         width: 30.0f32, height: 31.0f32,
-        advance: 24.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 22.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'B'
     Some(Glyph {
-        uv_x: 0.126953f32, uv_y: 0.125f32, uv_w: 0.0585938f32, uv_h: 0.0605469f32,
+        uv_x: 0.141602f32, uv_y: 0.140625f32, uv_w: 0.0292969f32, uv_h: 0.0302734f32,
         width: 30.0f32, height: 31.0f32,
-        advance: 24.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 22.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'C'
     Some(Glyph {
-        uv_x: 0.189453f32, uv_y: 0.125f32, uv_w: 0.0585938f32, uv_h: 0.0605469f32,
+        uv_x: 0.204102f32, uv_y: 0.140625f32, uv_w: 0.0292969f32, uv_h: 0.0302734f32,
         width: 30.0f32, height: 31.0f32,
-        advance: 24.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 22.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'D'
     Some(Glyph {
-        uv_x: 0.248047f32, uv_y: 0.125f32, uv_w: 0.0644531f32, uv_h: 0.0605469f32,
+        uv_x: 0.264648f32, uv_y: 0.140625f32, uv_w: 0.0322266f32, uv_h: 0.0302734f32,
         width: 33.0f32, height: 31.0f32,
-        advance: 27.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 25.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'E'
     Some(Glyph {
-        uv_x: 0.316406f32, uv_y: 0.125f32, uv_w: 0.0546875f32, uv_h: 0.0605469f32,
+        uv_x: 0.330078f32, uv_y: 0.140625f32, uv_w: 0.0273438f32, uv_h: 0.0302734f32,
         width: 28.0f32, height: 31.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'F'
     Some(Glyph {
-        uv_x: 0.380859f32, uv_y: 0.125f32, uv_w: 0.0507812f32, uv_h: 0.0605469f32,
+        uv_x: 0.393555f32, uv_y: 0.140625f32, uv_w: 0.0253906f32, uv_h: 0.0302734f32,
         width: 26.0f32, height: 31.0f32,
-        advance: 20.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 18.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'G'
     Some(Glyph {
-        uv_x: 0.435547f32, uv_y: 0.125f32, uv_w: 0.0644531f32, uv_h: 0.0605469f32,
+        uv_x: 0.452148f32, uv_y: 0.140625f32, uv_w: 0.0322266f32, uv_h: 0.0302734f32,
         width: 33.0f32, height: 31.0f32,
-        advance: 27.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 25.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'H'
     Some(Glyph {
-        uv_x: 0.5f32, uv_y: 0.125f32, uv_w: 0.0625f32, uv_h: 0.0605469f32,
+        uv_x: 0.515625f32, uv_y: 0.140625f32, uv_w: 0.03125f32, uv_h: 0.0302734f32,
         width: 32.0f32, height: 31.0f32,
-        advance: 26.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 24.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'I'
     Some(Glyph {
-        uv_x: 0.576172f32, uv_y: 0.125f32, uv_w: 0.0332031f32, uv_h: 0.0605469f32,
+        uv_x: 0.584961f32, uv_y: 0.140625f32, uv_w: 0.0166016f32, uv_h: 0.0302734f32,
         width: 17.0f32, height: 31.0f32,
-        advance: 11.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 9.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'J'
     Some(Glyph {
-        uv_x: 0.636719f32, uv_y: 0.119141f32, uv_w: 0.0371094f32, uv_h: 0.0722656f32,
+        uv_x: 0.646484f32, uv_y: 0.140625f32, uv_w: 0.0185547f32, uv_h: 0.0361328f32,
         width: 19.0f32, height: 37.0f32,
-        advance: 13.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 9.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'K'
     Some(Glyph {
-        uv_x: 0.689453f32, uv_y: 0.125f32, uv_w: 0.0585938f32, uv_h: 0.0605469f32,
+        uv_x: 0.704102f32, uv_y: 0.140625f32, uv_w: 0.0292969f32, uv_h: 0.0302734f32,
         width: 30.0f32, height: 31.0f32,
-        advance: 24.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 21.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'L'
     Some(Glyph {
-        uv_x: 0.755859f32, uv_y: 0.125f32, uv_w: 0.0507812f32, uv_h: 0.0605469f32,
+        uv_x: 0.768555f32, uv_y: 0.140625f32, uv_w: 0.0253906f32, uv_h: 0.0302734f32,
         width: 26.0f32, height: 31.0f32,
-        advance: 20.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 18.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'M'
     Some(Glyph {
-        uv_x: 0.808594f32, uv_y: 0.125f32, uv_w: 0.0703125f32, uv_h: 0.0605469f32,
+        uv_x: 0.826172f32, uv_y: 0.140625f32, uv_w: 0.0351562f32, uv_h: 0.0302734f32,
         width: 36.0f32, height: 31.0f32,
-        advance: 30.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 28.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'N'
     Some(Glyph {
-        uv_x: 0.875f32, uv_y: 0.125f32, uv_w: 0.0625f32, uv_h: 0.0605469f32,
+        uv_x: 0.890625f32, uv_y: 0.140625f32, uv_w: 0.03125f32, uv_h: 0.0302734f32,
         width: 32.0f32, height: 31.0f32,
-        advance: 26.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 24.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'O'
     Some(Glyph {
-        uv_x: 0.935547f32, uv_y: 0.125f32, uv_w: 0.0644531f32, uv_h: 0.0605469f32,
+        uv_x: 0.952148f32, uv_y: 0.140625f32, uv_w: 0.0322266f32, uv_h: 0.0302734f32,
         width: 33.0f32, height: 31.0f32,
-        advance: 27.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 25.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'P'
     Some(Glyph {
-        uv_x: 0.00390625f32, uv_y: 0.1875f32, uv_w: 0.0527344f32, uv_h: 0.0605469f32,
+        uv_x: 0.0175781f32, uv_y: 0.203125f32, uv_w: 0.0263672f32, uv_h: 0.0302734f32,
         width: 27.0f32, height: 31.0f32,
-        advance: 21.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 19.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'Q'
     Some(Glyph {
-        uv_x: 0.0605469f32, uv_y: 0.183594f32, uv_w: 0.0644531f32, uv_h: 0.0683594f32,
+        uv_x: 0.0771484f32, uv_y: 0.203125f32, uv_w: 0.0322266f32, uv_h: 0.0341797f32,
         width: 33.0f32, height: 35.0f32,
-        advance: 27.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 25.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'R'
     Some(Glyph {
-        uv_x: 0.126953f32, uv_y: 0.1875f32, uv_w: 0.0585938f32, uv_h: 0.0605469f32,
+        uv_x: 0.141602f32, uv_y: 0.203125f32, uv_w: 0.0292969f32, uv_h: 0.0302734f32,
         width: 30.0f32, height: 31.0f32,
-        advance: 24.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 22.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'S'
     Some(Glyph {
-        uv_x: 0.191406f32, uv_y: 0.1875f32, uv_w: 0.0546875f32, uv_h: 0.0605469f32,
+        uv_x: 0.205078f32, uv_y: 0.203125f32, uv_w: 0.0273438f32, uv_h: 0.0302734f32,
         width: 28.0f32, height: 31.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'T'
     Some(Glyph {
-        uv_x: 0.251953f32, uv_y: 0.1875f32, uv_w: 0.0566406f32, uv_h: 0.0605469f32,
+        uv_x: 0.266602f32, uv_y: 0.203125f32, uv_w: 0.0283203f32, uv_h: 0.0302734f32,
         width: 29.0f32, height: 31.0f32,
-        advance: 23.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'U'
     Some(Glyph {
-        uv_x: 0.3125f32, uv_y: 0.1875f32, uv_w: 0.0605469f32, uv_h: 0.0605469f32,
+        uv_x: 0.328125f32, uv_y: 0.203125f32, uv_w: 0.0302734f32, uv_h: 0.0302734f32,
         width: 31.0f32, height: 31.0f32,
-        advance: 25.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 23.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'V'
     Some(Glyph {
-        uv_x: 0.376953f32, uv_y: 0.1875f32, uv_w: 0.0585938f32, uv_h: 0.0605469f32,
+        uv_x: 0.391602f32, uv_y: 0.203125f32, uv_w: 0.0292969f32, uv_h: 0.0302734f32,
         width: 30.0f32, height: 31.0f32,
-        advance: 24.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 22.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'W'
     Some(Glyph {
-        uv_x: 0.429688f32, uv_y: 0.1875f32, uv_w: 0.078125f32, uv_h: 0.0605469f32,
+        uv_x: 0.449219f32, uv_y: 0.203125f32, uv_w: 0.0390625f32, uv_h: 0.0302734f32,
         width: 40.0f32, height: 31.0f32,
-        advance: 34.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 32.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'X'
     Some(Glyph {
-        uv_x: 0.501953f32, uv_y: 0.1875f32, uv_w: 0.0585938f32, uv_h: 0.0605469f32,
+        uv_x: 0.516602f32, uv_y: 0.203125f32, uv_w: 0.0292969f32, uv_h: 0.0302734f32,
         width: 30.0f32, height: 31.0f32,
-        advance: 24.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 22.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'Y'
     Some(Glyph {
-        uv_x: 0.564453f32, uv_y: 0.1875f32, uv_w: 0.0566406f32, uv_h: 0.0605469f32,
+        uv_x: 0.579102f32, uv_y: 0.203125f32, uv_w: 0.0283203f32, uv_h: 0.0302734f32,
         width: 29.0f32, height: 31.0f32,
-        advance: 23.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'Z'
     Some(Glyph {
-        uv_x: 0.626953f32, uv_y: 0.1875f32, uv_w: 0.0585938f32, uv_h: 0.0605469f32,
+        uv_x: 0.641602f32, uv_y: 0.203125f32, uv_w: 0.0292969f32, uv_h: 0.0302734f32,
         width: 30.0f32, height: 31.0f32,
-        advance: 24.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 22.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // '['
     Some(Glyph {
-        uv_x: 0.699219f32, uv_y: 0.181641f32, uv_w: 0.0390625f32, uv_h: 0.0722656f32,
+        uv_x: 0.708984f32, uv_y: 0.202148f32, uv_w: 0.0195312f32, uv_h: 0.0361328f32,
         width: 20.0f32, height: 37.0f32,
-        advance: 14.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 12.0f32, x_offset: -4.0f32, y_offset: 2.0f32,
     }),
     // '\\'
     Some(Glyph {
-        uv_x: 0.761719f32, uv_y: 0.185547f32, uv_w: 0.0371094f32, uv_h: 0.0664062f32,
+        uv_x: 0.771484f32, uv_y: 0.203125f32, uv_w: 0.0185547f32, uv_h: 0.0332031f32,
         width: 19.0f32, height: 34.0f32,
-        advance: 13.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 11.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // ']'
     Some(Glyph {
-        uv_x: 0.824219f32, uv_y: 0.181641f32, uv_w: 0.0390625f32, uv_h: 0.0722656f32,
+        uv_x: 0.833984f32, uv_y: 0.202148f32, uv_w: 0.0195312f32, uv_h: 0.0361328f32,
         width: 20.0f32, height: 37.0f32,
-        advance: 14.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 12.0f32, x_offset: -4.0f32, y_offset: 2.0f32,
     }),
     // '^'
     Some(Glyph {
-        uv_x: 0.871094f32, uv_y: 0.1875f32, uv_w: 0.0683594f32, uv_h: 0.0605469f32,
+        uv_x: 0.888672f32, uv_y: 0.203125f32, uv_w: 0.0341797f32, uv_h: 0.0302734f32,
         width: 35.0f32, height: 31.0f32,
-        advance: 29.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 27.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // '_'
     Some(Glyph {
-        uv_x: 0.943359f32, uv_y: 0.203125f32, uv_w: 0.0507812f32, uv_h: 0.03125f32,
+        uv_x: 0.956055f32, uv_y: 0.225586f32, uv_w: 0.0253906f32, uv_h: 0.015625f32,
         width: 26.0f32, height: 16.0f32,
-        advance: 20.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 16.0f32, x_offset: -4.0f32, y_offset: 26.0f32,
     }),
     // '`'
     Some(Glyph {
-        uv_x: 0.0078125f32, uv_y: 0.248047f32, uv_w: 0.046875f32, uv_h: 0.0664062f32,
+        uv_x: 0.0195312f32, uv_y: 0.262695f32, uv_w: 0.0234375f32, uv_h: 0.0332031f32,
         width: 24.0f32, height: 34.0f32,
-        advance: 18.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 16.0f32, x_offset: -4.0f32, y_offset: 0.0f32,
     }),
     // 'a'
     Some(Glyph {
-        uv_x: 0.0664062f32, uv_y: 0.255859f32, uv_w: 0.0546875f32, uv_h: 0.0507812f32,
+        uv_x: 0.0800781f32, uv_y: 0.270508f32, uv_w: 0.0273438f32, uv_h: 0.0253906f32,
         width: 28.0f32, height: 26.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 8.0f32,
     }),
     // 'b'
     Some(Glyph {
-        uv_x: 0.128906f32, uv_y: 0.25f32, uv_w: 0.0546875f32, uv_h: 0.0625f32,
+        uv_x: 0.142578f32, uv_y: 0.264648f32, uv_w: 0.0273438f32, uv_h: 0.03125f32,
         width: 28.0f32, height: 32.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 2.0f32,
     }),
     // 'c'
     Some(Glyph {
-        uv_x: 0.193359f32, uv_y: 0.255859f32, uv_w: 0.0507812f32, uv_h: 0.0507812f32,
+        uv_x: 0.206055f32, uv_y: 0.270508f32, uv_w: 0.0253906f32, uv_h: 0.0253906f32,
         width: 26.0f32, height: 26.0f32,
-        advance: 20.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 18.0f32, x_offset: -4.0f32, y_offset: 8.0f32,
     }),
     // 'd'
     Some(Glyph {
-        uv_x: 0.253906f32, uv_y: 0.25f32, uv_w: 0.0546875f32, uv_h: 0.0625f32,
+        uv_x: 0.267578f32, uv_y: 0.264648f32, uv_w: 0.0273438f32, uv_h: 0.03125f32,
         width: 28.0f32, height: 32.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 2.0f32,
     }),
     // 'e'
     Some(Glyph {
-        uv_x: 0.316406f32, uv_y: 0.255859f32, uv_w: 0.0546875f32, uv_h: 0.0507812f32,
+        uv_x: 0.330078f32, uv_y: 0.270508f32, uv_w: 0.0273438f32, uv_h: 0.0253906f32,
         width: 28.0f32, height: 26.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 8.0f32,
     }),
     // 'f'
     Some(Glyph {
-        uv_x: 0.386719f32, uv_y: 0.25f32, uv_w: 0.0390625f32, uv_h: 0.0625f32,
+        uv_x: 0.396484f32, uv_y: 0.264648f32, uv_w: 0.0195312f32, uv_h: 0.03125f32,
         width: 20.0f32, height: 32.0f32,
-        advance: 14.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 11.0f32, x_offset: -4.0f32, y_offset: 2.0f32,
     }),
     // 'g'
     Some(Glyph {
-        uv_x: 0.441406f32, uv_y: 0.248047f32, uv_w: 0.0546875f32, uv_h: 0.0644531f32,
+        uv_x: 0.455078f32, uv_y: 0.270508f32, uv_w: 0.0273438f32, uv_h: 0.0322266f32,
         width: 28.0f32, height: 33.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 8.0f32,
     }),
     // 'h'
     Some(Glyph {
-        uv_x: 0.503906f32, uv_y: 0.25f32, uv_w: 0.0546875f32, uv_h: 0.0625f32,
+        uv_x: 0.517578f32, uv_y: 0.264648f32, uv_w: 0.0273438f32, uv_h: 0.03125f32,
         width: 28.0f32, height: 32.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 2.0f32,
     }),
     // 'i'
     Some(Glyph {
-        uv_x: 0.576172f32, uv_y: 0.25f32, uv_w: 0.0332031f32, uv_h: 0.0625f32,
+        uv_x: 0.584961f32, uv_y: 0.264648f32, uv_w: 0.0166016f32, uv_h: 0.03125f32,
         width: 17.0f32, height: 32.0f32,
-        advance: 11.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 9.0f32, x_offset: -4.0f32, y_offset: 2.0f32,
     }),
     // 'j'
     Some(Glyph {
-        uv_x: 0.638672f32, uv_y: 0.242188f32, uv_w: 0.0351562f32, uv_h: 0.0761719f32,
+        uv_x: 0.647461f32, uv_y: 0.264648f32, uv_w: 0.0175781f32, uv_h: 0.0380859f32,
         width: 18.0f32, height: 39.0f32,
-        advance: 12.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 9.0f32, x_offset: -4.0f32, y_offset: 2.0f32,
     }),
     // 'k'
     Some(Glyph {
-        uv_x: 0.691406f32, uv_y: 0.25f32, uv_w: 0.0527344f32, uv_h: 0.0625f32,
+        uv_x: 0.705078f32, uv_y: 0.264648f32, uv_w: 0.0263672f32, uv_h: 0.03125f32,
         width: 27.0f32, height: 32.0f32,
-        advance: 21.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 19.0f32, x_offset: -4.0f32, y_offset: 2.0f32,
     }),
     // 'l'
     Some(Glyph {
-        uv_x: 0.763672f32, uv_y: 0.25f32, uv_w: 0.0332031f32, uv_h: 0.0625f32,
+        uv_x: 0.772461f32, uv_y: 0.264648f32, uv_w: 0.0166016f32, uv_h: 0.03125f32,
         width: 17.0f32, height: 32.0f32,
-        advance: 11.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 9.0f32, x_offset: -4.0f32, y_offset: 2.0f32,
     }),
     // 'm'
     Some(Glyph {
-        uv_x: 0.804688f32, uv_y: 0.255859f32, uv_w: 0.0761719f32, uv_h: 0.0507812f32,
+        uv_x: 0.824219f32, uv_y: 0.270508f32, uv_w: 0.0380859f32, uv_h: 0.0253906f32,
         width: 39.0f32, height: 26.0f32,
-        advance: 33.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 31.0f32, x_offset: -4.0f32, y_offset: 8.0f32,
     }),
     // 'n'
     Some(Glyph {
-        uv_x: 0.878906f32, uv_y: 0.255859f32, uv_w: 0.0546875f32, uv_h: 0.0507812f32,
+        uv_x: 0.892578f32, uv_y: 0.270508f32, uv_w: 0.0273438f32, uv_h: 0.0253906f32,
         width: 28.0f32, height: 26.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 8.0f32,
     }),
     // 'o'
     Some(Glyph {
-        uv_x: 0.941406f32, uv_y: 0.255859f32, uv_w: 0.0546875f32, uv_h: 0.0507812f32,
+        uv_x: 0.955078f32, uv_y: 0.270508f32, uv_w: 0.0273438f32, uv_h: 0.0253906f32,
         width: 28.0f32, height: 26.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 8.0f32,
     }),
     // 'p'
     Some(Glyph {
-        uv_x: 0.00390625f32, uv_y: 0.310547f32, uv_w: 0.0546875f32, uv_h: 0.0644531f32,
+        uv_x: 0.0175781f32, uv_y: 0.333008f32, uv_w: 0.0273438f32, uv_h: 0.0322266f32,
         width: 28.0f32, height: 33.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 8.0f32,
     }),
     // 'q'
     Some(Glyph {
-        uv_x: 0.0664062f32, uv_y: 0.310547f32, uv_w: 0.0546875f32, uv_h: 0.0644531f32,
+        uv_x: 0.0800781f32, uv_y: 0.333008f32, uv_w: 0.0273438f32, uv_h: 0.0322266f32,
         width: 28.0f32, height: 33.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 8.0f32,
     }),
     // 'r'
     Some(Glyph {
-        uv_x: 0.134766f32, uv_y: 0.318359f32, uv_w: 0.0429688f32, uv_h: 0.0507812f32,
+        uv_x: 0.145508f32, uv_y: 0.333008f32, uv_w: 0.0214844f32, uv_h: 0.0253906f32,
         width: 22.0f32, height: 26.0f32,
-        advance: 16.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 13.0f32, x_offset: -4.0f32, y_offset: 8.0f32,
     }),
     // 's'
     Some(Glyph {
-        uv_x: 0.193359f32, uv_y: 0.318359f32, uv_w: 0.0488281f32, uv_h: 0.0507812f32,
+        uv_x: 0.206055f32, uv_y: 0.333008f32, uv_w: 0.0244141f32, uv_h: 0.0253906f32,
         width: 25.0f32, height: 26.0f32,
-        advance: 19.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 17.0f32, x_offset: -4.0f32, y_offset: 8.0f32,
     }),
     // 't'
     Some(Glyph {
-        uv_x: 0.259766f32, uv_y: 0.3125f32, uv_w: 0.0410156f32, uv_h: 0.0605469f32,
+        uv_x: 0.270508f32, uv_y: 0.328125f32, uv_w: 0.0205078f32, uv_h: 0.0302734f32,
         width: 21.0f32, height: 31.0f32,
-        advance: 15.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 13.0f32, x_offset: -4.0f32, y_offset: 3.0f32,
     }),
     // 'u'
     Some(Glyph {
-        uv_x: 0.316406f32, uv_y: 0.318359f32, uv_w: 0.0546875f32, uv_h: 0.0507812f32,
+        uv_x: 0.330078f32, uv_y: 0.333008f32, uv_w: 0.0273438f32, uv_h: 0.0253906f32,
         width: 28.0f32, height: 26.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 8.0f32,
     }),
     // 'v'
     Some(Glyph {
-        uv_x: 0.378906f32, uv_y: 0.318359f32, uv_w: 0.0527344f32, uv_h: 0.0507812f32,
+        uv_x: 0.392578f32, uv_y: 0.333008f32, uv_w: 0.0263672f32, uv_h: 0.0253906f32,
         width: 27.0f32, height: 26.0f32,
-        advance: 21.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 19.0f32, x_offset: -4.0f32, y_offset: 8.0f32,
     }),
     // 'w'
     Some(Glyph {
-        uv_x: 0.435547f32, uv_y: 0.318359f32, uv_w: 0.0664062f32, uv_h: 0.0507812f32,
+        uv_x: 0.452148f32, uv_y: 0.333008f32, uv_w: 0.0332031f32, uv_h: 0.0253906f32,
         width: 34.0f32, height: 26.0f32,
-        advance: 28.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 26.0f32, x_offset: -4.0f32, y_offset: 8.0f32,
     }),
     // 'x'
     Some(Glyph {
-        uv_x: 0.503906f32, uv_y: 0.318359f32, uv_w: 0.0527344f32, uv_h: 0.0507812f32,
+        uv_x: 0.517578f32, uv_y: 0.333008f32, uv_w: 0.0263672f32, uv_h: 0.0253906f32,
         width: 27.0f32, height: 26.0f32,
-        advance: 21.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 19.0f32, x_offset: -4.0f32, y_offset: 8.0f32,
     }),
     // 'y'
     Some(Glyph {
-        uv_x: 0.566406f32, uv_y: 0.310547f32, uv_w: 0.0527344f32, uv_h: 0.0644531f32,
+        uv_x: 0.580078f32, uv_y: 0.333008f32, uv_w: 0.0263672f32, uv_h: 0.0322266f32,
         width: 27.0f32, height: 33.0f32,
-        advance: 21.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 19.0f32, x_offset: -4.0f32, y_offset: 8.0f32,
     }),
     // 'z'
     Some(Glyph {
-        uv_x: 0.630859f32, uv_y: 0.318359f32, uv_w: 0.0488281f32, uv_h: 0.0507812f32,
+        uv_x: 0.643555f32, uv_y: 0.333008f32, uv_w: 0.0244141f32, uv_h: 0.0253906f32,
         width: 25.0f32, height: 26.0f32,
-        advance: 19.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 17.0f32, x_offset: -4.0f32, y_offset: 8.0f32,
     }),
     // '{'
     Some(Glyph {
-        uv_x: 0.691406f32, uv_y: 0.306641f32, uv_w: 0.0546875f32, uv_h: 0.0742188f32,
+        uv_x: 0.705078f32, uv_y: 0.327148f32, uv_w: 0.0273438f32, uv_h: 0.0371094f32,
         width: 28.0f32, height: 38.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 2.0f32,
     }),
     // '|'
     Some(Glyph {
-        uv_x: 0.761719f32, uv_y: 0.304688f32, uv_w: 0.0371094f32, uv_h: 0.078125f32,
+        uv_x: 0.771484f32, uv_y: 0.327148f32, uv_w: 0.0185547f32, uv_h: 0.0390625f32,
         width: 19.0f32, height: 40.0f32,
-        advance: 13.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 11.0f32, x_offset: -4.0f32, y_offset: 2.0f32,
     }),
     // '}'
     Some(Glyph {
-        uv_x: 0.816406f32, uv_y: 0.306641f32, uv_w: 0.0546875f32, uv_h: 0.0742188f32,
+        uv_x: 0.830078f32, uv_y: 0.327148f32, uv_w: 0.0273438f32, uv_h: 0.0371094f32,
         width: 28.0f32, height: 38.0f32,
-        advance: 22.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 20.0f32, x_offset: -4.0f32, y_offset: 2.0f32,
     }),
     // '~'
     Some(Glyph {
-        uv_x: 0.871094f32, uv_y: 0.322266f32, uv_w: 0.0683594f32, uv_h: 0.0429688f32,
+        uv_x: 0.888672f32, uv_y: 0.336914f32, uv_w: 0.0341797f32, uv_h: 0.0214844f32,
         width: 35.0f32, height: 22.0f32,
-        advance: 29.0f32, x_offset: -4.0, y_offset: -4.0,
+        advance: 27.0f32, x_offset: -4.0f32, y_offset: 12.0f32,
     }),
 ];

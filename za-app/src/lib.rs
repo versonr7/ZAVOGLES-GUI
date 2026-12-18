@@ -39,6 +39,7 @@ static HEIGHT: AtomicI32 = AtomicI32::new(0);
 static FRAME_COUNT: AtomicU32 = AtomicU32::new(0);
 static INITIALIZED: AtomicBool = AtomicBool::new(false);
 static FRAME_LOCK: AtomicBool = AtomicBool::new(false);
+static NEED_MAKE_CURRENT: AtomicBool = AtomicBool::new(false);
 
 // ✅ إضافة الـ Guard
 struct FrameLockGuard;
@@ -70,8 +71,8 @@ static BATCH: AtomicPtr<BatchRenderer<400, 600>> = AtomicPtr::new(core::ptr::nul
 
 // --- Font atlas ---
 static FONT_ATLAS_BYTES: &[u8] = include_bytes!("../../assets/font_msdf.rgba");
-const FONT_ATLAS_W: i32 = 512;
-const FONT_ATLAS_H: i32 = 512;
+const FONT_ATLAS_W: i32 = 1024;
+const FONT_ATLAS_H: i32 = 1024;
 
 static mut FONT_STORAGE: MaybeUninit<BitmapFont> = MaybeUninit::uninit();
 static FONT: AtomicPtr<BitmapFont> = AtomicPtr::new(core::ptr::null_mut());
@@ -108,6 +109,7 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnRenderThre
         }
 
         INITIALIZED.store(false, Ordering::Release);
+        NEED_MAKE_CURRENT.store(false, Ordering::Release);
     }
 }
 
@@ -136,23 +138,29 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnSurfaceCre
             let w = win.width();
             let h = win.height();
 
-            let ctx_ptr = GL_CTX.load(Ordering::Acquire);
-if ctx_ptr.is_null() {
-    match GlContext::from_window(win) {
-        Ok(ctx) => {
-            GL_CTX_STORAGE.write(ctx);
-            GL_CTX.store(GL_CTX_STORAGE.as_mut_ptr(), Ordering::Release);
-            logfox!("ZAVOGLES", "EGL context created");
-        }
-        Err(e) => logfox!("ZAVOGLES", "ERROR: GlContext failed: {}", e),
-    }
-} else {
-    // ✅ سياق موجود: حدّث السطح بدل تجاهل النافذة الجديدة
-    let ctx = &mut *ctx_ptr;
-    if let Err(e) = ctx.update_surface(win) {
-        logfox!("ZAVOGLES", "ERROR: update_surface failed: {}", e);
-        return;
-    }
+                        let ctx_ptr = GL_CTX.load(Ordering::Acquire);
+            if ctx_ptr.is_null() {
+                match GlContext::from_window(win) {
+                    Ok(ctx) => {
+                        GL_CTX_STORAGE.write(ctx);
+                        GL_CTX.store(GL_CTX_STORAGE.as_mut_ptr(), Ordering::Release);
+                        NEED_MAKE_CURRENT.store(true, Ordering::Release);
+                        logfox!("ZAVOGLES", "EGL context created");
+                    }
+                    Err(e) => {
+                        logfox!("ZAVOGLES", "ERROR: GlContext failed: {}", e);
+                        return;
+                    }
+                }
+            } else {
+                let ctx = &mut *ctx_ptr;
+                if let Err(e) = ctx.update_surface(win) {
+                    logfox!("ZAVOGLES", "ERROR: update_surface failed: {}", e);
+                    return;
+                }
+                NEED_MAKE_CURRENT.store(true, Ordering::Release);
+            }
+
     if let Err(e) = ctx.make_current() {
         logfox!("ZAVOGLES", "ERROR: make_current failed: {}", e);
         return;
@@ -226,8 +234,10 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnTouch(
     action: i32,
 ) {
     if action == 0 {
-        let w = WIDTH.load(Ordering::Acquire) as f32;
-        XMB_STATE.handle_touch(x, w);
+                let w = WIDTH.load(Ordering::Acquire) as f32;
+        if w > 0.0 {
+            XMB_STATE.handle_touch(x, w);
+        }
 
         logfox!(
             "ZAVOGLES",
@@ -260,14 +270,17 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnFrame(
 
         let ctx = &mut *ctx_ptr;
 
-        let batch_ptr = BATCH.load(Ordering::Acquire);
-        if batch_ptr.is_null() {
+                if NEED_MAKE_CURRENT.swap(false, Ordering::AcqRel) {
             if let Err(e) = ctx.make_current() {
                 logfox!("ZAVOGLES", "ERROR: make_current failed: {}", e);
+                NEED_MAKE_CURRENT.store(true, Ordering::Release);
                 return;
             }
             ctx.setup_gl_state();
+        }
 
+        let batch_ptr = BATCH.load(Ordering::Acquire);
+        if batch_ptr.is_null() {
             match BatchRenderer::<400, 600>::new() {
                 Ok(batch) => {
                     BATCH_STORAGE.write(batch);

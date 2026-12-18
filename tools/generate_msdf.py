@@ -1,49 +1,78 @@
 #!/usr/bin/env python3
-from PIL import Image, ImageDraw, ImageFont
-import numpy as np
 import os
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
 
 FONT_PATH = "/usr/share/fonts/dejavu/DejaVuSans.ttf"
-ATLAS_SIZE = 512
-FONT_SIZE = 32          
+ATLAS_SIZE = 1024
+FONT_SIZE = 32
 GLYPHS_PER_ROW = 16
 START_CHAR, END_CHAR = 32, 127
 OUTPUT_DIR = "assets"
 DISTANCE_RANGE = 4
-PADDING = 4  # <--- هامش أمان 4 بكسل لمنع القص
+PADDING = 4
 
-def generate_msdf_for_glyph(char, font, cell_w, cell_h):
+
+def compute_sdf(inside: np.ndarray, dist_range: float) -> np.ndarray:
+    h, w = inside.shape
+    padded = np.pad(inside, 1, mode="constant", constant_values=False)
+    diff = (
+        (padded[1:-1, 1:-1] != padded[:-2, 1:-1])
+        | (padded[1:-1, 1:-1] != padded[2:, 1:-1])
+        | (padded[1:-1, 1:-1] != padded[1:-1, :-2])
+        | (padded[1:-1, 1:-1] != padded[1:-1, 2:])
+    )
+    edge_y, edge_x = np.nonzero(diff)
+    if edge_y.size == 0:
+        return np.zeros((h, w), dtype=np.float32)
+
+    gy, gx = np.mgrid[0:h, 0:w].astype(np.float32)
+    ey = edge_y.astype(np.float32)
+    ex = edge_x.astype(np.float32)
+
+    # حساب أقصر مسافة إقليدية إلى حافة الحرف
+    dy = gy[:, :, None] - ey[None, None, :]
+    dx = gx[:, :, None] - ex[None, None, :]
+    dist = np.sqrt(np.min(dx * dx + dy * dy, axis=2))
+
+    signed = np.where(inside, dist, -dist)
+    return np.clip(0.5 + signed / (2.0 * dist_range), 0.0, 1.0)
+
+
+def generate_glyph(char: str, font, cell_w: int, cell_h: int, top_ref: int):
     img = Image.new("L", (cell_w, cell_h), 0)
     draw = ImageDraw.Draw(img)
-    bbox = draw.textbbox((0, 0), char, font=font)
-    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-    
+
+    raw_bbox = draw.textbbox((0, 0), char, font=font)
+    tw = raw_bbox[2] - raw_bbox[0]
+    th = raw_bbox[3] - raw_bbox[1]
+
     if tw <= 0 or th <= 0:
-        return np.zeros((cell_h, cell_w, 4), dtype=np.uint8), 0, 0
-        
-    ox = (cell_w - tw) // 2 - bbox[0]
-    oy = (cell_h - th) // 2 - bbox[1]
+        return np.zeros((cell_h, cell_w, 4), dtype=np.uint8), None
+
+    ox = (cell_w - tw) // 2 - raw_bbox[0]
+    oy = top_ref
     draw.text((ox, oy), char, font=font, fill=255)
 
+    bbox = draw.textbbox((ox, oy), char, font=font)
     arr = np.array(img, dtype=np.float32) / 255.0
-    h, w = arr.shape
-    
-    inside = arr > 0.5
-    dist_in = np.where(inside, 1.0, 0.0) * DISTANCE_RANGE
-    dist_out = np.where(inside, 0.0, 1.0) * DISTANCE_RANGE
-    sdf = (dist_in - dist_out) / (2 * DISTANCE_RANGE) + 0.5
-    
-    msdf = np.stack([sdf, sdf, sdf, np.ones_like(sdf)], axis=-1)
-    msdf_u8 = np.clip(msdf * 255, 0, 255).astype(np.uint8)
-    return msdf_u8, tw, th
+    sdf = compute_sdf(arr > 0.5, DISTANCE_RANGE)
+
+    alpha = np.full_like(sdf, 1.0)
+    rgba = np.stack([sdf, sdf, sdf, alpha], axis=-1)
+    rgba_u8 = np.clip(rgba * 255.0, 0, 255).astype(np.uint8)
+    return rgba_u8, (bbox, tw, th)
+
 
 def main():
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     os.makedirs(os.path.join(OUTPUT_DIR, "..", "za-app", "src"), exist_ok=True)
-    
+
     font = ImageFont.truetype(FONT_PATH, FONT_SIZE)
+    ascent, descent = font.getmetrics()
     cell_w = ATLAS_SIZE // GLYPHS_PER_ROW
     cell_h = ATLAS_SIZE // GLYPHS_PER_ROW
+    top_ref = max(PADDING, (cell_h - (ascent + descent)) // 2)
 
     atlas = np.zeros((ATLAS_SIZE, ATLAS_SIZE, 4), dtype=np.uint8)
     glyph_data = []
@@ -53,52 +82,69 @@ def main():
         col, row = i % GLYPHS_PER_ROW, i // GLYPHS_PER_ROW
         cx, cy = col * cell_w, row * cell_h
 
-        msdf_cell, tw, th = generate_msdf_for_glyph(ch, font, cell_w, cell_h)
-        atlas[cy:cy+cell_h, cx:cx+cell_w] = msdf_cell
+        cell_img, info = generate_glyph(ch, font, cell_w, cell_h, top_ref)
+        atlas[cy : cy + cell_h, cx : cx + cell_w] = cell_img
 
-        if tw > 0:
-            # حساب الـ UV مع الهامش
-            uv_x = (cx + (cell_w - tw) // 2 - PADDING) / ATLAS_SIZE
-            uv_y = (cy + (cell_h - th) // 2 - PADDING) / ATLAS_SIZE
-            uv_w = (tw + 2 * PADDING) / ATLAS_SIZE
-            uv_h = (th + 2 * PADDING) / ATLAS_SIZE
-            
-            # الحجم الكلي مع الهامش
-            width = float(tw + 2 * PADDING)
-            height = float(th + 2 * PADDING)
-            
-            # إزاحة عكسية عشان النص ما يتزحلق
+        if info is not None:
+            (x0, y0, x1, y1), tw, th = info
+            px0 = max(0, x0 - PADDING)
+            py0 = max(0, y0 - PADDING)
+            px1 = min(cell_w, x1 + PADDING)
+            py1 = min(cell_h, y1 + PADDING)
+
+            uv_x = (cx + px0) / ATLAS_SIZE
+            uv_y = (cy + py0) / ATLAS_SIZE
+            uv_w = (px1 - px0) / ATLAS_SIZE
+            uv_h = (py1 - py0) / ATLAS_SIZE
+
+            width = float(px1 - px0)
+            height = float(py1 - py0)
             x_offset = -float(PADDING)
-            y_offset = -float(PADDING)
+            y_offset = float(py0 - top_ref)
+            advance = float(font.getlength(ch))
         else:
-            uv_x, uv_y, uv_w, uv_h = 0.0, 0.0, 0.0, 0.0
-            width, height = 0.0, 0.0
-            x_offset, y_offset = 0.0, 0.0
+            uv_x = uv_y = uv_w = uv_h = 0.0
+            width = height = x_offset = y_offset = 0.0
+            advance = float(font.getlength(ch)) if ch == " " else cell_w * 0.35
 
-        advance = float(tw + 2.0) if tw > 0 else cell_w * 0.5
-
-        glyph_data.append({
-            'char': ch, 'uv_x': uv_x, 'uv_y': uv_y, 'uv_w': uv_w, 'uv_h': uv_h,
-            'width': width, 'height': height, 'advance': advance,
-            'x_offset': x_offset, 'y_offset': y_offset
-        })
+        glyph_data.append(
+            {
+                "char": ch,
+                "uv_x": uv_x,
+                "uv_y": uv_y,
+                "uv_w": uv_w,
+                "uv_h": uv_h,
+                "width": width,
+                "height": height,
+                "advance": advance,
+                "x_offset": x_offset,
+                "y_offset": y_offset,
+            }
+        )
 
     with open(os.path.join(OUTPUT_DIR, "font_msdf.rgba"), "wb") as f:
         f.write(atlas.tobytes())
-    
+
     rust_path = os.path.join(OUTPUT_DIR, "..", "za-app", "src", "glyphs_msdf.rs")
     with open(rust_path, "w") as f:
-        f.write("// Auto-generated MSDF Glyphs\nuse za_gles::font::Glyph;\n\n")
+        f.write("// Auto-generated SDF Glyphs\nuse za_gles::font::Glyph;\n\n")
         f.write(f"pub const FONT_GLYPHS: [Option<Glyph>; {len(glyph_data)}] = [\n")
         for g in glyph_data:
             f.write(f"    // {repr(g['char'])}\n    Some(Glyph {{\n")
-            f.write(f"        uv_x: {g['uv_x']:.6}f32, uv_y: {g['uv_y']:.6}f32, uv_w: {g['uv_w']:.6}f32, uv_h: {g['uv_h']:.6}f32,\n")
-            f.write(f"        width: {g['width']:.1f}f32, height: {g['height']:.1f}f32,\n")
-            f.write(f"        advance: {g['advance']:.1f}f32, x_offset: {g['x_offset']:.1f}, y_offset: {g['y_offset']:.1f},\n")
+            f.write(
+                f"        uv_x: {g['uv_x']:.6}f32, uv_y: {g['uv_y']:.6}f32, uv_w: {g['uv_w']:.6}f32, uv_h: {g['uv_h']:.6}f32,\n"
+            )
+            f.write(
+                f"        width: {g['width']:.1f}f32, height: {g['height']:.1f}f32,\n"
+            )
+            f.write(
+                f"        advance: {g['advance']:.1f}f32, x_offset: {g['x_offset']:.1f}f32, y_offset: {g['y_offset']:.1f}f32,\n"
+            )
             f.write("    }),\n")
         f.write("];\n")
 
-    print("✅ Saved font_msdf.rgba and za-app/src/glyphs_msdf.rs")
+    print("✅ Saved 1024x1024 font_msdf.rgba and za-app/src/glyphs_msdf.rs")
+
 
 if __name__ == "__main__":
     main()

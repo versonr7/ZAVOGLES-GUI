@@ -61,11 +61,20 @@ pub fn draw_wave<const V: usize, const I: usize>(
 ) {
     let wave_y = h * 0.30;
     let wave_height = h * 0.25;
-    batch.draw_quad(
-        Rect::from_coords(0.0, wave_y, w, wave_height),
-        Rect::from_coords(0.0, 0.0, 1.0, 1.0),
-        Color::new(0.1, 0.2, 0.4, 0.4),
-    );
+    let segments = 32;
+    let seg_w = w / (segments as f32);
+    let color = Color::new(0.1, 0.2, 0.4, 0.4);
+
+    for i in 0..segments {
+        let x = (i as f32) * seg_w;
+        let u0 = (i as f32) / (segments as f32);
+        let uw = 1.0 / (segments as f32);
+        batch.draw_quad(
+            Rect::from_coords(x, wave_y, seg_w + 1.0, wave_height),
+            Rect::from_coords(u0, 0.0, uw, 1.0),
+            color,
+        );
+    }
 }
 
 // ===== أزرار الفئات =====
