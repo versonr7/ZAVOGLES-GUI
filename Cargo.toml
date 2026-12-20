@@ -1,5 +1,5 @@
 [workspace]
-members = ["za-app", "za-gles", "za-math", "za-sys", "za-xmb"]
+members = ["za-app", "za-audio", "za-gles", "za-math", "za-sys", "za-xmb"]
 resolver = "2"
 
 [workspace.package]

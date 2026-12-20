@@ -1,0 +1,11 @@
+[package]
+name = "za-audio"
+version = "0.1.0"
+edition = "2021"
+authors = ["versonr7"]
+description = "za Audio - Zero-allocation native audio output (AAudio / cross-platform ready)"
+license = "GPL-3.0-only"
+
+[lib]
+name = "za_audio"
+crate-type = ["lib"]
