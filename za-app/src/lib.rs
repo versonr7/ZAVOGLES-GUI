@@ -9,7 +9,7 @@ use core::mem::MaybeUninit;
 use core::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, AtomicU32, Ordering};
 
 use za_gles::font::BitmapFont;
-use za_gles::{BatchRenderer, GlContext};
+use za_gles::{BackdropParams, BackdropRenderer, BatchRenderer, GlContext};
 use za_math::Mat4;
 use za_sys::NativeWindow;
 use za_xmb::XmbState;
@@ -41,7 +41,10 @@ static INITIALIZED: AtomicBool = AtomicBool::new(false);
 static FRAME_LOCK: AtomicBool = AtomicBool::new(false);
 static NEED_MAKE_CURRENT: AtomicBool = AtomicBool::new(false);
 
-// ✅ إضافة الـ Guard
+// v2 theme & particle shake state (zero-alloc)
+static THEME_OLED: AtomicBool = AtomicBool::new(false); // false = Frost Gray, true = Pure Black OLED
+static SHAKE_ENERGY: AtomicU32 = AtomicU32::new(0);     // fixed-point * 1000
+
 struct FrameLockGuard;
 impl FrameLockGuard {
     fn try_acquire() -> Option<Self> {
@@ -66,6 +69,9 @@ static XMB_STATE: XmbState = XmbState::new();
 static mut GL_CTX_STORAGE: MaybeUninit<GlContext> = MaybeUninit::uninit();
 static GL_CTX: AtomicPtr<GlContext> = AtomicPtr::new(core::ptr::null_mut());
 
+static mut BACKDROP_STORAGE: MaybeUninit<BackdropRenderer> = MaybeUninit::uninit();
+static BACKDROP: AtomicPtr<BackdropRenderer> = AtomicPtr::new(core::ptr::null_mut());
+
 static mut BATCH_STORAGE: MaybeUninit<BatchRenderer<400, 600>> = MaybeUninit::uninit();
 static BATCH: AtomicPtr<BatchRenderer<400, 600>> = AtomicPtr::new(core::ptr::null_mut());
 
@@ -84,25 +90,26 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnRenderThre
     _class: *mut c_void,
 ) {
     unsafe {
-        // تأكد أن السياق الحالي ساري قبل حذف الموارد
         let ctx_ptr = GL_CTX.load(Ordering::Acquire);
         if !ctx_ptr.is_null() {
             let _ = (*ctx_ptr).make_current();
         }
 
-        // احذف الخط أولاً (يستخدم Textures)
         if !FONT.load(Ordering::Relaxed).is_null() {
             core::ptr::drop_in_place(FONT_STORAGE.as_mut_ptr());
             FONT.store(core::ptr::null_mut(), Ordering::Release);
         }
 
-        // ثم احذف BatchRenderer
         if !BATCH.load(Ordering::Relaxed).is_null() {
             core::ptr::drop_in_place(BATCH_STORAGE.as_mut_ptr());
             BATCH.store(core::ptr::null_mut(), Ordering::Release);
         }
 
-        // أخيرًا احذف سياق GL
+        if !BACKDROP.load(Ordering::Relaxed).is_null() {
+            core::ptr::drop_in_place(BACKDROP_STORAGE.as_mut_ptr());
+            BACKDROP.store(core::ptr::null_mut(), Ordering::Release);
+        }
+
         if !GL_CTX.load(Ordering::Relaxed).is_null() {
             core::ptr::drop_in_place(GL_CTX_STORAGE.as_mut_ptr());
             GL_CTX.store(core::ptr::null_mut(), Ordering::Release);
@@ -205,9 +212,9 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnResume(
     _class: *mut c_void,
 ) {
     logfox!("ZAVOGLES", "Native onResume");
-if !GL_CTX.load(Ordering::Acquire).is_null() {
-    RUNNING.store(true, Ordering::Release);
-}
+    if !GL_CTX.load(Ordering::Acquire).is_null() {
+        RUNNING.store(true, Ordering::Release);
+    }
 }
 
 #[no_mangle]
@@ -224,13 +231,25 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnTouch(
     _env: *mut c_void,
     _class: *mut c_void,
     x: f32,
-    _y: f32,
+    y: f32,
     action: i32,
 ) {
     if action == 0 {
-                let w = WIDTH.load(Ordering::Acquire) as f32;
+        let w = WIDTH.load(Ordering::Acquire) as f32;
+        let h = HEIGHT.load(Ordering::Acquire) as f32;
+
+        // Top-right tap toggles Frost Gray <-> Pure Black (OLED)
+        if w > 0.0 && h > 0.0 && x > w * 0.80 && y < h * 0.16 {
+            let next = !THEME_OLED.load(Ordering::Acquire);
+            THEME_OLED.store(next, Ordering::Release);
+            SHAKE_ENERGY.store(1800, Ordering::Release);
+            logfox!("ZAVOGLES", "Theme OLED: {}", next);
+            return;
+        }
+
         if w > 0.0 {
             XMB_STATE.handle_touch(x, w);
+            SHAKE_ENERGY.store(1200, Ordering::Release);
         }
 
         logfox!(
@@ -246,14 +265,13 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnFrame(
     _env: *mut c_void,
     _class: *mut c_void,
 ) {
-    // ✅ استخدام الـ Guard
     let _guard = match FrameLockGuard::try_acquire() {
         Some(g) => g,
         None => return,
     };
 
     if !RUNNING.load(Ordering::Acquire) {
-        return; // الـ Guard سيفتح القفل تلقائياً
+        return;
     }
 
     unsafe {
@@ -264,13 +282,27 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnFrame(
 
         let ctx = &mut *ctx_ptr;
 
-                if NEED_MAKE_CURRENT.swap(false, Ordering::AcqRel) {
+        if NEED_MAKE_CURRENT.swap(false, Ordering::AcqRel) {
             if let Err(e) = ctx.make_current() {
                 logfox!("ZAVOGLES", "ERROR: make_current failed: {}", e);
                 NEED_MAKE_CURRENT.store(true, Ordering::Release);
                 return;
             }
             ctx.setup_gl_state();
+        }
+
+        // Lazy-init BackdropRenderer on render thread
+        if BACKDROP.load(Ordering::Acquire).is_null() {
+            match BackdropRenderer::new() {
+                Ok(bd) => {
+                    BACKDROP_STORAGE.write(bd);
+                    BACKDROP.store(BACKDROP_STORAGE.as_mut_ptr(), Ordering::Release);
+                    logfox!("ZAVOGLES", "BackdropRenderer created");
+                }
+                Err(e) => {
+                    logfox!("ZAVOGLES", "ERROR: BackdropRenderer failed: {}", e);
+                }
+            }
         }
 
         let batch_ptr = BATCH.load(Ordering::Acquire);
@@ -301,22 +333,29 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnFrame(
 
         let matrix = Mat4::ortho(0.0, w, h, 0.0, -1.0, 1.0);
 
-        // --- BACKGROUND ---
-        batch.begin_frame();
-        za_xmb::draw_background(batch, time, w, h);
-        batch.end_frame(&matrix, time, 0.0, 0.0);
+        // --- ZAVOGLES v2 BACKDROP (Frost Gray / OLED Black + Silk Wave + Particles) ---
+        let shake_raw = SHAKE_ENERGY.load(Ordering::Relaxed);
+        let shake_next = (shake_raw * 94) / 100;
+        SHAKE_ENERGY.store(shake_next, Ordering::Relaxed);
 
-        // --- WAVE BAND ---
-        batch.begin_frame();
-        za_xmb::draw_wave(batch, time, w, h);
-        batch.end_frame(&matrix, time, 5.0, 0.015);
+        let bd_ptr = BACKDROP.load(Ordering::Acquire);
+        if !bd_ptr.is_null() {
+            let backdrop = &*bd_ptr;
+            let params = BackdropParams {
+                theme: if THEME_OLED.load(Ordering::Acquire) { 1.0 } else { 0.0 },
+                wave_amp: 1.0,
+                particle_density: 0.7,
+                shake: (shake_raw as f32) / 1000.0,
+            };
+            backdrop.draw(w, h, time, &params);
+        }
 
-        // --- XMB BUTTONS ---
+        // --- UI BUTTONS ---
         batch.begin_frame();
         za_xmb::draw_xmb_buttons(batch, &XMB_STATE, w, h);
         batch.end_frame(&matrix, time, 0.0, 0.0);
 
-        // --- تحميل الخط إن لزم ---
+        // --- LOAD FONT IF NEEDED ---
         let font_ptr2 = FONT.load(Ordering::Acquire);
         if font_ptr2.is_null() {
             match BitmapFont::from_atlas_data(
@@ -329,23 +368,23 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnFrame(
                 Ok(font) => {
                     FONT_STORAGE.write(font);
                     FONT.store(FONT_STORAGE.as_mut_ptr(), Ordering::Release);
-                    logfox!("ZAVOGLES", "✅ Font loaded successfully");
+                    logfox!("ZAVOGLES", "Font loaded successfully");
                 }
                 Err(e) => {
-                    logfox!("ZAVOGLES", "❌ Font init failed: {}", e);
+                    logfox!("ZAVOGLES", "Font init failed: {}", e);
                 }
             }
         }
 
-        // --- XMB TEXT ---
-let font_ptr_final = FONT.load(Ordering::Acquire);
-if !font_ptr_final.is_null() {
-    let font = &*font_ptr_final;
-    batch.begin_frame();
-    batch.is_msdf = true; // <--- أضف هذا السطر هنا
-    za_xmb::draw_xmb_text(batch, &XMB_STATE, font, w, h);
-    batch.end_frame(&matrix, time, 0.0, 0.0);
-}
+        // --- UI TEXT ---
+        let font_ptr_final = FONT.load(Ordering::Acquire);
+        if !font_ptr_final.is_null() {
+            let font = &*font_ptr_final;
+            batch.begin_frame();
+            batch.is_msdf = true;
+            za_xmb::draw_xmb_text(batch, &XMB_STATE, font, w, h);
+            batch.end_frame(&matrix, time, 0.0, 0.0);
+        }
 
         // --- SWAP ---
         if RUNNING.load(Ordering::Acquire) {
@@ -357,8 +396,6 @@ if !font_ptr_final.is_null() {
 }
 
 // ===== PANIC HANDLER =====
-// مطلوب بسبب فجوة معروفة برستك (rust-lang/rust#56152) لبناء
-// no_std + cdylib بوضع dev، حتى مع panic="abort".
 #[cfg(not(test))]
 #[no_mangle]
 pub extern "C" fn rust_eh_personality() {}
@@ -371,7 +408,6 @@ fn panic(info: &core::panic::PanicInfo) -> ! {
     } else {
         za_sys::android_log(za_sys::LogLevel::Error, "ZAVOGLES", "PANIC!");
     }
-    // ✅ إنهاء فوري بدل التجميد
     unsafe { libc::abort() }
 }
 

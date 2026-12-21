@@ -100,22 +100,61 @@ pub mod egl_mock {
     use core::sync::atomic::{AtomicI32, Ordering};
     static NEXT: AtomicI32 = AtomicI32::new(1);
 
-    pub unsafe fn eglGetDisplay(_: *mut c_void) -> *mut c_void { 0x1 as *mut c_void }
-    pub unsafe fn eglInitialize(_: *mut c_void, maj: *mut c_int, min: *mut c_int) -> c_int { *maj = 1; *min = 4; 1 }
-    pub unsafe fn eglChooseConfig(_: *mut c_void, _: *const c_int, cfg: *mut c_void, _: c_int, n: *mut c_int) -> c_int {
-        *n = 1; *(cfg as *mut usize) = 0xABC; 1
+    pub unsafe fn eglGetDisplay(_: *mut c_void) -> *mut c_void {
+        0x1 as *mut c_void
     }
-    pub unsafe fn eglCreateWindowSurface(_: *mut c_void, _: *mut c_void, _: *mut c_void, _: *const c_int) -> *mut c_void {
+    pub unsafe fn eglInitialize(_: *mut c_void, maj: *mut c_int, min: *mut c_int) -> c_int {
+        *maj = 1;
+        *min = 4;
+        1
+    }
+    pub unsafe fn eglChooseConfig(
+        _: *mut c_void,
+        _: *const c_int,
+        cfg: *mut c_void,
+        _: c_int,
+        n: *mut c_int,
+    ) -> c_int {
+        *n = 1;
+        *(cfg as *mut usize) = 0xABC;
+        1
+    }
+    pub unsafe fn eglCreateWindowSurface(
+        _: *mut c_void,
+        _: *mut c_void,
+        _: *mut c_void,
+        _: *const c_int,
+    ) -> *mut c_void {
         NEXT.fetch_add(1, Ordering::Relaxed) as *mut c_void
     }
-    pub unsafe fn eglCreateContext(_: *mut c_void, _: *mut c_void, _: *mut c_void, _: *const c_int) -> *mut c_void {
+    pub unsafe fn eglCreateContext(
+        _: *mut c_void,
+        _: *mut c_void,
+        _: *mut c_void,
+        _: *const c_int,
+    ) -> *mut c_void {
         NEXT.fetch_add(1, Ordering::Relaxed) as *mut c_void
     }
-    pub unsafe fn eglMakeCurrent(_: *mut c_void, _: *mut c_void, _: *mut c_void, _: *mut c_void) -> c_int { 1 }
-    pub unsafe fn eglSwapBuffers(_: *mut c_void, _: *mut c_void) -> c_int { 1 }
-    pub unsafe fn eglDestroyContext(_: *mut c_void, _: *mut c_void) -> c_int { 1 }
-    pub unsafe fn eglDestroySurface(_: *mut c_void, _: *mut c_void) -> c_int { 1 }
-    pub unsafe fn eglGetError() -> c_int { 0x3000 }
+    pub unsafe fn eglMakeCurrent(
+        _: *mut c_void,
+        _: *mut c_void,
+        _: *mut c_void,
+        _: *mut c_void,
+    ) -> c_int {
+        1
+    }
+    pub unsafe fn eglSwapBuffers(_: *mut c_void, _: *mut c_void) -> c_int {
+        1
+    }
+    pub unsafe fn eglDestroyContext(_: *mut c_void, _: *mut c_void) -> c_int {
+        1
+    }
+    pub unsafe fn eglDestroySurface(_: *mut c_void, _: *mut c_void) -> c_int {
+        1
+    }
+    pub unsafe fn eglGetError() -> c_int {
+        0x3000
+    }
 }
 #[cfg(any(not(target_os = "android"), feature = "mock", test))]
 use egl_mock::*;
@@ -136,17 +175,32 @@ extern "C" {
     pub fn glScissor(x: c_int, y: c_int, width: c_int, height: c_int);
     pub fn glActiveTexture(texture: c_int);
     pub fn glCreateShader(ty: c_int) -> c_int;
-    pub fn glShaderSource(shader: c_int, count: c_int, string: *const *const c_char, length: *const c_int);
+    pub fn glShaderSource(
+        shader: c_int,
+        count: c_int,
+        string: *const *const c_char,
+        length: *const c_int,
+    );
     pub fn glCompileShader(shader: c_int);
     pub fn glGetShaderiv(shader: c_int, pname: c_int, params: *mut c_int);
-    pub fn glGetShaderInfoLog(shader: c_int, bufSize: c_int, length: *mut c_int, infoLog: *mut c_char);
+    pub fn glGetShaderInfoLog(
+        shader: c_int,
+        bufSize: c_int,
+        length: *mut c_int,
+        infoLog: *mut c_char,
+    );
     pub fn glDeleteShader(shader: c_int);
     pub fn glCreateProgram() -> c_int;
     pub fn glDeleteProgram(program: c_int);
     pub fn glAttachShader(program: c_int, shader: c_int);
     pub fn glLinkProgram(program: c_int);
     pub fn glGetProgramiv(program: c_int, pname: c_int, params: *mut c_int);
-    pub fn glGetProgramInfoLog(program: c_int, bufSize: c_int, length: *mut c_int, infoLog: *mut c_char);
+    pub fn glGetProgramInfoLog(
+        program: c_int,
+        bufSize: c_int,
+        length: *mut c_int,
+        infoLog: *mut c_char,
+    );
     pub fn glUseProgram(program: c_int);
     pub fn glGetUniformLocation(program: c_int, name: *const c_char) -> c_int;
     pub fn glUniformMatrix4fv(location: c_int, count: c_int, transpose: c_int, value: *const f32);
@@ -157,11 +211,28 @@ extern "C" {
     pub fn glDeleteBuffers(n: c_int, buffers: *const c_int);
     pub fn glGenTextures(n: c_int, textures: *mut c_int);
     pub fn glBindTexture(target: c_int, texture: c_int);
-    pub fn glTexImage2D(target: c_int, level: c_int, internalformat: c_int, width: c_int, height: c_int, border: c_int, format: c_int, ty: c_int, pixels: *const c_void);
+    pub fn glTexImage2D(
+        target: c_int,
+        level: c_int,
+        internalformat: c_int,
+        width: c_int,
+        height: c_int,
+        border: c_int,
+        format: c_int,
+        ty: c_int,
+        pixels: *const c_void,
+    );
     pub fn glTexParameteri(target: c_int, pname: c_int, param: c_int);
     pub fn glDeleteTextures(n: c_int, textures: *const c_int);
     pub fn glDrawElements(mode: c_int, count: c_int, ty: c_int, indices: *const c_void);
-    pub fn glVertexAttribPointer(idx: c_int, size: c_int, ty: c_int, normalized: c_int, stride: c_int, ptr: *const c_void);
+    pub fn glVertexAttribPointer(
+        idx: c_int,
+        size: c_int,
+        ty: c_int,
+        normalized: c_int,
+        stride: c_int,
+        ptr: *const c_void,
+    );
     pub fn glEnableVertexAttribArray(idx: c_int);
     pub fn glDisableVertexAttribArray(idx: c_int);
 }
@@ -183,32 +254,69 @@ pub mod gl_mock {
     pub unsafe fn glBlendFunc(_: c_int, _: c_int) {}
     pub unsafe fn glScissor(_: c_int, _: c_int, _: c_int, _: c_int) {}
     pub unsafe fn glActiveTexture(_: c_int) {}
-    pub unsafe fn glCreateShader(_: c_int) -> c_int { NEXT.fetch_add(1, Ordering::Relaxed) }
+    pub unsafe fn glCreateShader(_: c_int) -> c_int {
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    }
     pub unsafe fn glShaderSource(_: c_int, _: c_int, _: *const *const c_char, _: *const c_int) {}
     pub unsafe fn glCompileShader(_: c_int) {}
-    pub unsafe fn glGetShaderiv(_: c_int, _: c_int, params: *mut c_int) { *params = 1; }
+    pub unsafe fn glGetShaderiv(_: c_int, _: c_int, params: *mut c_int) {
+        *params = 1;
+    }
     pub unsafe fn glGetShaderInfoLog(_: c_int, _: c_int, _: *mut c_int, _: *mut c_char) {}
     pub unsafe fn glDeleteShader(_: c_int) {}
     pub unsafe fn glDeleteProgram(_: c_int) {}
-    pub unsafe fn glCreateProgram() -> c_int { NEXT.fetch_add(1, Ordering::Relaxed) }
+    pub unsafe fn glCreateProgram() -> c_int {
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    }
     pub unsafe fn glAttachShader(_: c_int, _: c_int) {}
     pub unsafe fn glLinkProgram(_: c_int) {}
-    pub unsafe fn glGetProgramiv(_: c_int, _: c_int, params: *mut c_int) { *params = 1; }
+    pub unsafe fn glGetProgramiv(_: c_int, _: c_int, params: *mut c_int) {
+        *params = 1;
+    }
     pub unsafe fn glGetProgramInfoLog(_: c_int, _: c_int, _: *mut c_int, _: *mut c_char) {}
     pub unsafe fn glUseProgram(_: c_int) {}
-    pub unsafe fn glGetUniformLocation(_: c_int, _: *const c_char) -> c_int { 0 }
+    pub unsafe fn glGetUniformLocation(_: c_int, _: *const c_char) -> c_int {
+        0
+    }
     pub unsafe fn glUniformMatrix4fv(_: c_int, _: c_int, _: c_int, _: *const f32) {}
-    pub unsafe fn glGenBuffers(n: c_int, buffers: *mut c_int) { for i in 0..n { *buffers.offset(i as isize) = NEXT.fetch_add(1, Ordering::Relaxed); } }
+    pub unsafe fn glGenBuffers(n: c_int, buffers: *mut c_int) {
+        for i in 0..n {
+            *buffers.offset(i as isize) = NEXT.fetch_add(1, Ordering::Relaxed);
+        }
+    }
     pub unsafe fn glBindBuffer(_: c_int, _: c_int) {}
     pub unsafe fn glBufferData(_: c_int, _: isize, _: *const c_void, _: c_int) {}
     pub unsafe fn glDeleteBuffers(_: c_int, _: *const c_int) {}
-    pub unsafe fn glGenTextures(n: c_int, textures: *mut c_int) { for i in 0..n { *textures.offset(i as isize) = NEXT.fetch_add(1, Ordering::Relaxed); } }
+    pub unsafe fn glGenTextures(n: c_int, textures: *mut c_int) {
+        for i in 0..n {
+            *textures.offset(i as isize) = NEXT.fetch_add(1, Ordering::Relaxed);
+        }
+    }
     pub unsafe fn glBindTexture(_: c_int, _: c_int) {}
-    pub unsafe fn glTexImage2D(_: c_int, _: c_int, _: c_int, _: c_int, _: c_int, _: c_int, _: c_int, _: c_int, _: *const c_void) {}
+    pub unsafe fn glTexImage2D(
+        _: c_int,
+        _: c_int,
+        _: c_int,
+        _: c_int,
+        _: c_int,
+        _: c_int,
+        _: c_int,
+        _: c_int,
+        _: *const c_void,
+    ) {
+    }
     pub unsafe fn glTexParameteri(_: c_int, _: c_int, _: c_int) {}
     pub unsafe fn glDeleteTextures(_: c_int, _: *const c_int) {}
     pub unsafe fn glDrawElements(_: c_int, _: c_int, _: c_int, _: *const c_void) {}
-    pub unsafe fn glVertexAttribPointer(_: c_int, _: c_int, _: c_int, _: c_int, _: c_int, _: *const c_void) {}
+    pub unsafe fn glVertexAttribPointer(
+        _: c_int,
+        _: c_int,
+        _: c_int,
+        _: c_int,
+        _: c_int,
+        _: *const c_void,
+    ) {
+    }
     pub unsafe fn glEnableVertexAttribArray(_: c_int) {}
     pub unsafe fn glDisableVertexAttribArray(_: c_int) {}
 }
@@ -227,7 +335,10 @@ impl EglDisplay {
         if h.is_null() {
             return Err(0x3008);
         }
-        Ok(Self { handle: h, config: core::ptr::null_mut() })
+        Ok(Self {
+            handle: h,
+            config: core::ptr::null_mut(),
+        })
     }
     pub fn initialize(&mut self) -> Result<(i32, i32), i32> {
         let mut maj: c_int = 0;
@@ -241,23 +352,49 @@ impl EglDisplay {
     pub fn choose_config(&mut self, attribs: &[c_int]) -> Result<*mut c_void, i32> {
         let mut cfg: *mut c_void = core::ptr::null_mut();
         let mut n: c_int = 0;
-        if unsafe { eglChooseConfig(self.handle, attribs.as_ptr(), &mut cfg as *mut *mut c_void as *mut c_void, 1, &mut n) } == 1 && n > 0 {
+        if unsafe {
+            eglChooseConfig(
+                self.handle,
+                attribs.as_ptr(),
+                &mut cfg as *mut *mut c_void as *mut c_void,
+                1,
+                &mut n,
+            )
+        } == 1
+            && n > 0
+        {
             Ok(cfg)
         } else {
             Err(unsafe { eglGetError() })
         }
     }
-    pub fn create_window_surface(&mut self, config: *mut c_void, win: &za_sys::NativeWindow) -> Result<*mut c_void, i32> {
-        let surf = unsafe { eglCreateWindowSurface(self.handle, config, win.as_raw() as *mut c_void, core::ptr::null()) };
+    pub fn create_window_surface(
+        &mut self,
+        config: *mut c_void,
+        win: &za_sys::NativeWindow,
+    ) -> Result<*mut c_void, i32> {
+        let surf = unsafe {
+            eglCreateWindowSurface(
+                self.handle,
+                config,
+                win.as_raw() as *mut c_void,
+                core::ptr::null(),
+            )
+        };
         if surf.is_null() {
             Err(unsafe { eglGetError() })
         } else {
             Ok(surf)
         }
     }
-    pub fn create_context(&mut self, config: *mut c_void, version: i32) -> Result<*mut c_void, i32> {
+    pub fn create_context(
+        &mut self,
+        config: *mut c_void,
+        version: i32,
+    ) -> Result<*mut c_void, i32> {
         let attribs = [EGL_CONTEXT_CLIENT_VERSION, version, EGL_NONE];
-        let ctx = unsafe { eglCreateContext(self.handle, config, EGL_NO_CONTEXT, attribs.as_ptr()) };
+        let ctx =
+            unsafe { eglCreateContext(self.handle, config, EGL_NO_CONTEXT, attribs.as_ptr()) };
         if ctx.is_null() {
             Err(unsafe { eglGetError() })
         } else {
@@ -278,7 +415,9 @@ impl EglDisplay {
             Err(unsafe { eglGetError() })
         }
     }
-    pub fn handle(&self) -> *mut c_void { self.handle }
+    pub fn handle(&self) -> *mut c_void {
+        self.handle
+    }
 }
 
 // ==================== Shader ====================
@@ -290,26 +429,45 @@ pub struct Shader {
 impl Shader {
     pub fn from_source(ty: c_int, source: &str) -> Result<Self, i32> {
         let handle = unsafe { glCreateShader(ty) };
-        if handle == 0 { return Err(0x9999); }
+        if handle == 0 {
+            return Err(0x9999);
+        }
         let src_ptr = source.as_bytes().as_ptr() as *const c_char;
         let len = source.len() as c_int;
-        unsafe { glShaderSource(handle, 1, &src_ptr, &len); }
-        unsafe { glCompileShader(handle); }
+        unsafe {
+            glShaderSource(handle, 1, &src_ptr, &len);
+        }
+        unsafe {
+            glCompileShader(handle);
+        }
         let mut status: c_int = 0;
-        unsafe { glGetShaderiv(handle, GL_COMPILE_STATUS, &mut status); }
+        unsafe {
+            glGetShaderiv(handle, GL_COMPILE_STATUS, &mut status);
+        }
         if status == 0 {
-            unsafe { glDeleteShader(handle); }
+            unsafe {
+                glDeleteShader(handle);
+            }
             return Err(0x9998);
         }
-        Ok(Self { handle, shader_type: ty })
+        Ok(Self {
+            handle,
+            shader_type: ty,
+        })
     }
-    pub fn handle(&self) -> c_int { self.handle }
-    pub fn shader_type(&self) -> c_int { self.shader_type }
+    pub fn handle(&self) -> c_int {
+        self.handle
+    }
+    pub fn shader_type(&self) -> c_int {
+        self.shader_type
+    }
 }
 
 impl Drop for Shader {
     fn drop(&mut self) {
-        unsafe { glDeleteShader(self.handle); }
+        unsafe {
+            glDeleteShader(self.handle);
+        }
     }
 }
 
@@ -372,23 +530,41 @@ impl Program {
         let mut name_buf = [0u8; 64];
         let len = name.len().min(63);
         name_buf[..len].copy_from_slice(&name.as_bytes()[..len]);
-        unsafe { glBindAttribLocation(self.handle, index, name_buf.as_ptr() as *const c_char); }
+        unsafe {
+            glBindAttribLocation(self.handle, index, name_buf.as_ptr() as *const c_char);
+        }
     }
     pub fn new() -> Result<Self, i32> {
         let h = unsafe { glCreateProgram() };
-        if h == 0 { Err(0x9997) } else { Ok(Self { handle: h }) }
+        if h == 0 {
+            Err(0x9997)
+        } else {
+            Ok(Self { handle: h })
+        }
     }
     pub fn attach_shader(&self, shader: &Shader) {
-        unsafe { glAttachShader(self.handle, shader.handle()); }
+        unsafe {
+            glAttachShader(self.handle, shader.handle());
+        }
     }
     pub fn link(&self) -> Result<(), i32> {
-        unsafe { glLinkProgram(self.handle); }
+        unsafe {
+            glLinkProgram(self.handle);
+        }
         let mut status: c_int = 0;
-        unsafe { glGetProgramiv(self.handle, GL_LINK_STATUS, &mut status); }
-        if status == 0 { Err(0x9996) } else { Ok(()) }
+        unsafe {
+            glGetProgramiv(self.handle, GL_LINK_STATUS, &mut status);
+        }
+        if status == 0 {
+            Err(0x9996)
+        } else {
+            Ok(())
+        }
     }
     pub fn use_program(&self) {
-        unsafe { glUseProgram(self.handle); }
+        unsafe {
+            glUseProgram(self.handle);
+        }
     }
     pub fn uniform_location(&self, name: &str) -> c_int {
         let mut name_buf = [0u8; 64];
@@ -398,20 +574,30 @@ impl Program {
     }
     pub fn set_mat4(&self, loc: c_int, mat: &Mat4) {
         let arr = mat.to_array();
-        unsafe { glUniformMatrix4fv(loc, 1, 0, arr.as_ptr()); }
+        unsafe {
+            glUniformMatrix4fv(loc, 1, 0, arr.as_ptr());
+        }
     }
     pub fn set_f32(&self, loc: c_int, v: f32) {
-        unsafe { glUniform1f(loc, v); }
+        unsafe {
+            glUniform1f(loc, v);
+        }
     }
     pub fn set_i32(&self, loc: c_int, v: i32) {
-        unsafe { glUniform1i(loc, v); }
+        unsafe {
+            glUniform1i(loc, v);
+        }
     }
-    pub fn handle(&self) -> c_int { self.handle }
+    pub fn handle(&self) -> c_int {
+        self.handle
+    }
 }
 
 impl Drop for Program {
     fn drop(&mut self) {
-        unsafe { glDeleteProgram(self.handle); }
+        unsafe {
+            glDeleteProgram(self.handle);
+        }
     }
 }
 
@@ -424,11 +610,19 @@ pub struct Buffer {
 impl Buffer {
     pub fn new(target: c_int) -> Result<Self, i32> {
         let mut h: c_int = 0;
-        unsafe { glGenBuffers(1, &mut h); }
-        if h == 0 { Err(0x9995) } else { Ok(Self { handle: h, target }) }
+        unsafe {
+            glGenBuffers(1, &mut h);
+        }
+        if h == 0 {
+            Err(0x9995)
+        } else {
+            Ok(Self { handle: h, target })
+        }
     }
     pub fn bind(&self) {
-        unsafe { glBindBuffer(self.target, self.handle); }
+        unsafe {
+            glBindBuffer(self.target, self.handle);
+        }
     }
     pub fn upload<T>(&self, data: &[T], usage: c_int) {
         self.bind();
@@ -441,12 +635,16 @@ impl Buffer {
             );
         }
     }
-    pub fn handle(&self) -> c_int { self.handle }
+    pub fn handle(&self) -> c_int {
+        self.handle
+    }
 }
 
 impl Drop for Buffer {
     fn drop(&mut self) {
-        unsafe { glDeleteBuffers(1, &self.handle); }
+        unsafe {
+            glDeleteBuffers(1, &self.handle);
+        }
     }
 }
 
@@ -458,8 +656,14 @@ pub struct Texture {
 impl Texture {
     pub fn new() -> Result<Self, i32> {
         let mut h: c_int = 0;
-        unsafe { glGenTextures(1, &mut h); }
-        if h == 0 { Err(0x9994) } else { Ok(Self { handle: h }) }
+        unsafe {
+            glGenTextures(1, &mut h);
+        }
+        if h == 0 {
+            Err(0x9994)
+        } else {
+            Ok(Self { handle: h })
+        }
     }
     pub fn bind(&self, unit: c_int) {
         unsafe {
@@ -492,12 +696,16 @@ impl Texture {
         }
         Ok(())
     }
-    pub fn handle(&self) -> c_int { self.handle }
+    pub fn handle(&self) -> c_int {
+        self.handle
+    }
 }
 
 impl Drop for Texture {
     fn drop(&mut self) {
-        unsafe { glDeleteTextures(1, &self.handle); }
+        unsafe {
+            glDeleteTextures(1, &self.handle);
+        }
     }
 }
 
@@ -512,7 +720,11 @@ pub struct Vertex {
 
 impl Vertex {
     pub fn new(pos: Vec2, uv: Vec2, color: Color) -> Self {
-        Self { pos, uv, color: color.to_u8() }
+        Self {
+            pos,
+            uv,
+            color: color.to_u8(),
+        }
     }
 }
 
@@ -562,7 +774,9 @@ impl<const MAX_VERTICES: usize, const MAX_INDICES: usize> BatchRenderer<MAX_VERT
 
         let white_tex = Texture::new()?;
         let white_pixel: [u8; 4] = [255, 255, 255, 255];
-        white_tex.upload_rgba(1, 1, &white_pixel).map_err(|_| 0x9992)?;
+        white_tex
+            .upload_rgba(1, 1, &white_pixel)
+            .map_err(|_| 0x9992)?;
         let white_handle = white_tex.handle();
 
         let vbo = Buffer::new(GL_ARRAY_BUFFER)?;
@@ -572,7 +786,9 @@ impl<const MAX_VERTICES: usize, const MAX_INDICES: usize> BatchRenderer<MAX_VERT
         for i in 0..max_quads {
             let base = (i * 4) as u16;
             let idx = i * 6;
-            if idx + 5 >= MAX_INDICES { break; }
+            if idx + 5 >= MAX_INDICES {
+                break;
+            }
             indices[idx] = base;
             indices[idx + 1] = base + 1;
             indices[idx + 2] = base + 2;
@@ -604,13 +820,13 @@ impl<const MAX_VERTICES: usize, const MAX_INDICES: usize> BatchRenderer<MAX_VERT
         })
     }
     pub fn begin_frame(&mut self) {
-    self.vertex_count = 0;
-    self.index_count = 0;
-    self.is_msdf = false; // ✅ الافتراضي دائماً: صور عادية
-    self.px_range = 8.0; 
-    if let Some(ref white) = self.white_texture {
-        self.current_texture = white.handle();
-    }
+        self.vertex_count = 0;
+        self.index_count = 0;
+        self.is_msdf = false; // ✅ الافتراضي دائماً: صور عادية
+        self.px_range = 8.0;
+        if let Some(ref white) = self.white_texture {
+            self.current_texture = white.handle();
+        }
     }
     pub fn draw_quad(&mut self, rect: Rect, uv: Rect, color: Color) {
         if self.vertex_count + 4 > MAX_VERTICES || self.index_count + 6 > MAX_INDICES {
@@ -618,10 +834,26 @@ impl<const MAX_VERTICES: usize, const MAX_INDICES: usize> BatchRenderer<MAX_VERT
         }
         let base = self.vertex_count;
         let c = color.to_u8();
-        self.vertices[base] = Vertex { pos: Vec2::new(rect.min.x, rect.min.y), uv: Vec2::new(uv.min.x, uv.min.y), color: c };
-        self.vertices[base + 1] = Vertex { pos: Vec2::new(rect.max.x, rect.min.y), uv: Vec2::new(uv.max.x, uv.min.y), color: c };
-        self.vertices[base + 2] = Vertex { pos: Vec2::new(rect.max.x, rect.max.y), uv: Vec2::new(uv.max.x, uv.max.y), color: c };
-        self.vertices[base + 3] = Vertex { pos: Vec2::new(rect.min.x, rect.max.y), uv: Vec2::new(uv.min.x, uv.max.y), color: c };
+        self.vertices[base] = Vertex {
+            pos: Vec2::new(rect.min.x, rect.min.y),
+            uv: Vec2::new(uv.min.x, uv.min.y),
+            color: c,
+        };
+        self.vertices[base + 1] = Vertex {
+            pos: Vec2::new(rect.max.x, rect.min.y),
+            uv: Vec2::new(uv.max.x, uv.min.y),
+            color: c,
+        };
+        self.vertices[base + 2] = Vertex {
+            pos: Vec2::new(rect.max.x, rect.max.y),
+            uv: Vec2::new(uv.max.x, uv.max.y),
+            color: c,
+        };
+        self.vertices[base + 3] = Vertex {
+            pos: Vec2::new(rect.min.x, rect.max.y),
+            uv: Vec2::new(uv.min.x, uv.max.y),
+            color: c,
+        };
         self.vertex_count += 4;
         self.index_count += 6;
     }
@@ -629,20 +861,22 @@ impl<const MAX_VERTICES: usize, const MAX_INDICES: usize> BatchRenderer<MAX_VERT
         self.current_texture = texture.handle();
     }
     pub fn end_frame(&mut self, matrix: &Mat4, time: f32, wave_amp: f32, wave_freq: f32) {
-        if self.vertex_count == 0 { return; }
+        if self.vertex_count == 0 {
+            return;
+        }
         if let Some(ref vbo) = self.vbo {
             vbo.upload(&self.vertices[..self.vertex_count], GL_DYNAMIC_DRAW);
         }
         if let Some(ref prog) = self.program {
-            
-            unsafe {prog.use_program();
-            prog.set_mat4(self.u_matrix, matrix);
-            prog.set_f32(self.u_time, time);
-            prog.set_f32(self.u_wave_amp, wave_amp);
-            prog.set_f32(self.u_wave_freq, wave_freq);
-            prog.set_f32(self.u_px_range, self.px_range);
-            prog.set_f32(self.u_is_msdf, if self.is_msdf { 1.0 } else { 0.0 });
-            prog.set_i32(self.u_texture, 0);
+            unsafe {
+                prog.use_program();
+                prog.set_mat4(self.u_matrix, matrix);
+                prog.set_f32(self.u_time, time);
+                prog.set_f32(self.u_wave_amp, wave_amp);
+                prog.set_f32(self.u_wave_freq, wave_freq);
+                prog.set_f32(self.u_px_range, self.px_range);
+                prog.set_f32(self.u_is_msdf, if self.is_msdf { 1.0 } else { 0.0 });
+                prog.set_i32(self.u_texture, 0);
                 glActiveTexture(GL_TEXTURE0);
                 glBindTexture(GL_TEXTURE_2D, self.current_texture);
             }
@@ -653,16 +887,27 @@ impl<const MAX_VERTICES: usize, const MAX_INDICES: usize> BatchRenderer<MAX_VERT
                 glVertexAttribPointer(0, 2, GL_FLOAT, 0, 20, core::ptr::null());
                 glVertexAttribPointer(1, 2, GL_FLOAT, 0, 20, 8 as *const c_void);
                 glVertexAttribPointer(2, 4, GL_UNSIGNED_BYTE, 1, 20, 16 as *const c_void);
-                if let Some(ref ibo) = self.ibo { ibo.bind(); }
-                glDrawElements(GL_TRIANGLES, self.index_count as c_int, GL_UNSIGNED_SHORT, core::ptr::null());
+                if let Some(ref ibo) = self.ibo {
+                    ibo.bind();
+                }
+                glDrawElements(
+                    GL_TRIANGLES,
+                    self.index_count as c_int,
+                    GL_UNSIGNED_SHORT,
+                    core::ptr::null(),
+                );
                 glDisableVertexAttribArray(0);
                 glDisableVertexAttribArray(1);
                 glDisableVertexAttribArray(2);
             }
         }
     }
-    pub fn vertex_count(&self) -> usize { self.vertex_count }
-    pub fn index_count(&self) -> usize { self.index_count }
+    pub fn vertex_count(&self) -> usize {
+        self.vertex_count
+    }
+    pub fn index_count(&self) -> usize {
+        self.index_count
+    }
 }
 
 // ==================== EGL Fallback ====================
@@ -670,30 +915,77 @@ impl EglDisplay {
     pub fn choose_config_with_fallback(&mut self) -> Result<*mut c_void, i32> {
         let configs: &[&[c_int]] = &[
             &[
-                EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
-                EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
-                EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
-                EGL_DEPTH_SIZE, 16, EGL_STENCIL_SIZE, 8, EGL_NONE,
+                EGL_SURFACE_TYPE,
+                EGL_WINDOW_BIT,
+                EGL_RENDERABLE_TYPE,
+                EGL_OPENGL_ES2_BIT,
+                EGL_RED_SIZE,
+                8,
+                EGL_GREEN_SIZE,
+                8,
+                EGL_BLUE_SIZE,
+                8,
+                EGL_ALPHA_SIZE,
+                8,
+                EGL_DEPTH_SIZE,
+                16,
+                EGL_STENCIL_SIZE,
+                8,
+                EGL_NONE,
             ],
             &[
-                EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
-                EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
-                EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
-                EGL_DEPTH_SIZE, 16, EGL_NONE,
+                EGL_SURFACE_TYPE,
+                EGL_WINDOW_BIT,
+                EGL_RENDERABLE_TYPE,
+                EGL_OPENGL_ES2_BIT,
+                EGL_RED_SIZE,
+                8,
+                EGL_GREEN_SIZE,
+                8,
+                EGL_BLUE_SIZE,
+                8,
+                EGL_ALPHA_SIZE,
+                8,
+                EGL_DEPTH_SIZE,
+                16,
+                EGL_NONE,
             ],
             &[
-                EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
-                EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
-                EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8, EGL_NONE,
+                EGL_SURFACE_TYPE,
+                EGL_WINDOW_BIT,
+                EGL_RENDERABLE_TYPE,
+                EGL_OPENGL_ES2_BIT,
+                EGL_RED_SIZE,
+                8,
+                EGL_GREEN_SIZE,
+                8,
+                EGL_BLUE_SIZE,
+                8,
+                EGL_ALPHA_SIZE,
+                8,
+                EGL_NONE,
             ],
             &[
-                EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
-                EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT,
-                EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8, EGL_NONE,
+                EGL_SURFACE_TYPE,
+                EGL_WINDOW_BIT,
+                EGL_RENDERABLE_TYPE,
+                EGL_OPENGL_ES3_BIT,
+                EGL_RED_SIZE,
+                8,
+                EGL_GREEN_SIZE,
+                8,
+                EGL_BLUE_SIZE,
+                8,
+                EGL_ALPHA_SIZE,
+                8,
+                EGL_NONE,
             ],
             &[
-                EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
-                EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT, EGL_NONE,
+                EGL_SURFACE_TYPE,
+                EGL_WINDOW_BIT,
+                EGL_RENDERABLE_TYPE,
+                EGL_OPENGL_ES2_BIT,
+                EGL_NONE,
             ],
         ];
 
@@ -701,11 +993,31 @@ impl EglDisplay {
             match self.choose_config(attribs) {
                 Ok(cfg) => {
                     match i {
-                        0 => za_sys::android_log(za_sys::LogLevel::Info, "za-GLES", "Config1: RGBA8+Depth+Stencil"),
-                        1 => za_sys::android_log(za_sys::LogLevel::Info, "za-GLES", "Config2: RGBA8+Depth"),
-                        2 => za_sys::android_log(za_sys::LogLevel::Info, "za-GLES", "Config3: RGBA8 only"),
-                        3 => za_sys::android_log(za_sys::LogLevel::Info, "za-GLES", "Config4: ES3 fallback"),
-                        4 => za_sys::android_log(za_sys::LogLevel::Info, "za-GLES", "Config5: Minimal"),
+                        0 => za_sys::android_log(
+                            za_sys::LogLevel::Info,
+                            "za-GLES",
+                            "Config1: RGBA8+Depth+Stencil",
+                        ),
+                        1 => za_sys::android_log(
+                            za_sys::LogLevel::Info,
+                            "za-GLES",
+                            "Config2: RGBA8+Depth",
+                        ),
+                        2 => za_sys::android_log(
+                            za_sys::LogLevel::Info,
+                            "za-GLES",
+                            "Config3: RGBA8 only",
+                        ),
+                        3 => za_sys::android_log(
+                            za_sys::LogLevel::Info,
+                            "za-GLES",
+                            "Config4: ES3 fallback",
+                        ),
+                        4 => za_sys::android_log(
+                            za_sys::LogLevel::Info,
+                            "za-GLES",
+                            "Config5: Minimal",
+                        ),
                         _ => {}
                     }
                     return Ok(cfg);
@@ -728,7 +1040,7 @@ pub struct GlContext {
 }
 
 impl GlContext {
-        pub fn setup_gl_state(&self) {
+    pub fn setup_gl_state(&self) {
         unsafe {
             glClearColor(0.0, 0.0, 0.0, 1.0);
             glEnable(GL_BLEND);
@@ -754,16 +1066,24 @@ impl GlContext {
             za_sys::android_log(za_sys::LogLevel::Error, "za-GLES", "eglChooseConfig failed");
             e
         })?;
-        
+
         dpy.config = cfg;
 
         let surf = dpy.create_window_surface(cfg, &win).map_err(|e| {
-            za_sys::android_log(za_sys::LogLevel::Error, "za-GLES", "eglCreateWindowSurface failed");
+            za_sys::android_log(
+                za_sys::LogLevel::Error,
+                "za-GLES",
+                "eglCreateWindowSurface failed",
+            );
             e
         })?;
 
         let ctx = dpy.create_context(cfg, 2).map_err(|e| {
-            za_sys::android_log(za_sys::LogLevel::Error, "za-GLES", "eglCreateContext failed");
+            za_sys::android_log(
+                za_sys::LogLevel::Error,
+                "za-GLES",
+                "eglCreateContext failed",
+            );
             e
         })?;
 
@@ -809,15 +1129,23 @@ impl GlContext {
     }
 
     pub fn clear(&self) {
-        unsafe { glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); }
+        unsafe {
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        }
     }
 
     pub fn update_viewport(&self, w: i32, h: i32) {
-        unsafe { glViewport(0, 0, w, h); }
+        unsafe {
+            glViewport(0, 0, w, h);
+        }
     }
 
-    pub fn width(&self) -> i32 { self.width }
-    pub fn height(&self) -> i32 { self.height }
+    pub fn width(&self) -> i32 {
+        self.width
+    }
+    pub fn height(&self) -> i32 {
+        self.height
+    }
 }
 
 impl Drop for GlContext {
@@ -830,6 +1158,219 @@ impl Drop for GlContext {
             if !self.context.is_null() {
                 eglDestroyContext(self.display.handle(), self.context);
             }
+        }
+    }
+}
+// ==================== ZAVOGLES v2 Backdrop (Frost Gray / OLED Black + Wave + Particles) ====================
+
+pub const BACKDROP_VERTEX_SHADER: &str = r#"
+attribute vec2 a_pos;
+varying vec2 v_uv;
+
+void main() {
+    v_uv = a_pos * 0.5 + 0.5;
+    gl_Position = vec4(a_pos, 0.0, 1.0);
+}
+"#;
+
+pub const BACKDROP_FRAGMENT_SHADER: &str = r#"
+precision mediump float;
+
+varying vec2 v_uv;
+uniform float u_time;
+uniform float u_aspect;
+uniform float u_theme;            // 0.0 = Frost Gray, 1.0 = Pure Black (OLED)
+uniform float u_wave_amp;         // 0.0 .. 1.6 (default 1.0)
+uniform float u_particle_density; // 0.0 .. 1.0 (default 0.7)
+uniform float u_shake;            // 0.0 = calm, >0.0 = shake burst
+
+float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+}
+
+float ribbon(vec2 uv, float base_y, float freq, float speed, float phase, float thickness, float amp) {
+    float wave =
+        sin(uv.x * 3.14159 * freq + u_time * speed + phase) * 0.036 * amp +
+        cos(uv.x * 3.14159 * (freq * 0.65) - u_time * (speed * 0.6) + phase) * 0.018 * amp +
+        sin(u_time * 9.0 + uv.x * 12.0 + phase) * 0.012 * u_shake;
+
+    float d = abs(uv.y - (base_y + wave));
+    float taper = sin(clamp(uv.x, 0.0, 1.0) * 3.14159);
+    float w = thickness * (0.35 + 0.65 * taper);
+    return 1.0 - smoothstep(w * 0.25, w, d);
+}
+
+float particle_layer(vec2 uv, float aspect, float scale, float speed, float density, float shake) {
+    vec2 p = vec2(uv.x * aspect, uv.y) * scale;
+    p.y -= u_time * speed;
+    p.x += sin(u_time * 0.35 + p.y * 0.4) * 0.08 * (1.0 + shake * 2.5);
+
+    vec2 id = floor(p);
+    vec2 gv = fract(p) - 0.5;
+
+    float h = hash21(id);
+    if (h > density) {
+        return 0.0;
+    }
+
+    vec2 offset = (vec2(hash21(id + 1.7), hash21(id + 5.3)) - 0.5) * 0.62;
+    offset.x += sin(u_time * 7.0 + h * 18.0) * 0.08 * shake;
+    offset.y += cos(u_time * 6.0 + h * 14.0) * 0.08 * shake;
+
+    float dist = length(gv - offset);
+    float size = mix(0.035, 0.085, fract(h * 17.3)) * (1.0 + shake * 0.35);
+    float twinkle = 0.55 + 0.45 * sin(u_time * 2.2 + h * 25.0);
+    return (1.0 - smoothstep(size * 0.2, size, dist)) * twinkle;
+}
+
+void main() {
+    // Flip Y so uv.y = 0.0 is bottom, 1.0 is top
+    vec2 uv = v_uv;
+
+    // Theme palettes: Frost Gray (0.0) vs Pure Black OLED (1.0)
+    vec3 frost_a = vec3(0.067, 0.075, 0.094); // #111318
+    vec3 frost_b = vec3(0.149, 0.165, 0.200); // #262a33
+    vec3 oled_a  = vec3(0.000, 0.000, 0.000);
+    vec3 oled_b  = vec3(0.035, 0.039, 0.050);
+
+    vec3 bg_a = mix(frost_a, oled_a, u_theme);
+    vec3 bg_b = mix(frost_b, oled_b, u_theme);
+
+    vec3 col = mix(bg_a, bg_b, clamp(uv.y * 0.85 + (1.0 - uv.x) * 0.25, 0.0, 1.0));
+
+    // Subtle PS5 top-left warm ambient glow (stronger on Frost Gray, softer on OLED)
+    vec2 glow_uv = vec2((uv.x - 0.14) * u_aspect, uv.y - 0.96);
+    float glow = exp(-dot(glow_uv, glow_uv) * 2.4) * mix(0.13, 0.05, u_theme);
+    col += vec3(1.0, 0.91, 0.83) * glow;
+
+    // 3 XMB-inspired layered silk ribbons
+    if (u_wave_amp > 0.01) {
+        float r1 = ribbon(uv, 0.36, 1.7, 0.55, 0.0, 0.085 * u_wave_amp, u_wave_amp);
+        float r2 = ribbon(uv, 0.31, 2.2, 0.42, 1.6, 0.060 * u_wave_amp, u_wave_amp);
+        float r3 = ribbon(uv, 0.41, 1.4, 0.35, 3.1, 0.045 * u_wave_amp, u_wave_amp);
+
+        vec3 wave_col = mix(vec3(0.88, 0.91, 0.96), vec3(0.75, 0.79, 0.86), u_theme);
+        float wave_strength = mix(0.11, 0.075, u_theme);
+        col += wave_col * (r1 * wave_strength + r2 * wave_strength * 0.72 + r3 * wave_strength * 0.52);
+    }
+
+    // Two procedural floating particle layers
+    if (u_particle_density > 0.01) {
+        float p1 = particle_layer(uv, u_aspect, 6.0, 0.055, u_particle_density * 0.45, u_shake);
+        float p2 = particle_layer(uv + vec2(0.37, 0.19), u_aspect, 10.5, 0.085, u_particle_density * 0.32, u_shake);
+        float p_alpha = mix(0.45, 0.32, u_theme);
+        col += vec3(0.95, 0.97, 1.0) * (p1 * p_alpha + p2 * p_alpha * 0.6);
+    }
+
+    gl_FragColor = vec4(col, 1.0);
+}
+"#;
+
+#[derive(Debug, Clone, Copy)]
+pub struct BackdropParams {
+    /// 0.0 = PS5 Frost Gray, 1.0 = Pure Black (OLED)
+    pub theme: f32,
+    /// Wave height multiplier (0.0 disables wave, 1.0 default)
+    pub wave_amp: f32,
+    /// Particle density (0.0 disables particles, 0.7 default)
+    pub particle_density: f32,
+    /// Shake burst energy (0.0 calm, decays smoothly after shake)
+    pub shake: f32,
+}
+
+impl BackdropParams {
+    pub const fn frost_gray() -> Self {
+        Self {
+            theme: 0.0,
+            wave_amp: 1.0,
+            particle_density: 0.7,
+            shake: 0.0,
+        }
+    }
+
+    pub const fn oled_black() -> Self {
+        Self {
+            theme: 1.0,
+            wave_amp: 1.0,
+            particle_density: 0.7,
+            shake: 0.0,
+        }
+    }
+}
+
+pub struct BackdropRenderer {
+    program: Program,
+    vbo: Buffer,
+    ibo: Buffer,
+    u_time: c_int,
+    u_aspect: c_int,
+    u_theme: c_int,
+    u_wave_amp: c_int,
+    u_particle_density: c_int,
+    u_shake: c_int,
+}
+
+impl BackdropRenderer {
+    pub fn new() -> Result<Self, i32> {
+        let vs = Shader::from_source(GL_VERTEX_SHADER, BACKDROP_VERTEX_SHADER)?;
+        let fs = Shader::from_source(GL_FRAGMENT_SHADER, BACKDROP_FRAGMENT_SHADER)?;
+        let program = Program::new()?;
+        program.bind_attrib_location(0, "a_pos");
+        program.attach_shader(&vs);
+        program.attach_shader(&fs);
+        program.link()?;
+
+        let u_time = program.uniform_location("u_time");
+        let u_aspect = program.uniform_location("u_aspect");
+        let u_theme = program.uniform_location("u_theme");
+        let u_wave_amp = program.uniform_location("u_wave_amp");
+        let u_particle_density = program.uniform_location("u_particle_density");
+        let u_shake = program.uniform_location("u_shake");
+
+        // Full-screen clip-space quad (2D positions only)
+        let verts: [f32; 8] = [-1.0, -1.0, 1.0, -1.0, 1.0, 1.0, -1.0, 1.0];
+        let indices: [u16; 6] = [0, 1, 2, 0, 2, 3];
+
+        let vbo = Buffer::new(GL_ARRAY_BUFFER)?;
+        vbo.upload(&verts, GL_STATIC_DRAW);
+
+        let ibo = Buffer::new(GL_ELEMENT_ARRAY_BUFFER)?;
+        ibo.upload(&indices, GL_STATIC_DRAW);
+
+        Ok(Self {
+            program,
+            vbo,
+            ibo,
+            u_time,
+            u_aspect,
+            u_theme,
+            u_wave_amp,
+            u_particle_density,
+            u_shake,
+        })
+    }
+
+    pub fn draw(&self, width: f32, height: f32, time: f32, params: &BackdropParams) {
+        let aspect = if height > 0.0 { width / height } else { 1.0 };
+
+        self.program.use_program();
+        self.program.set_f32(self.u_time, time);
+        self.program.set_f32(self.u_aspect, aspect);
+        self.program.set_f32(self.u_theme, params.theme.clamp(0.0, 1.0));
+        self.program.set_f32(self.u_wave_amp, params.wave_amp.max(0.0));
+        self.program
+            .set_f32(self.u_particle_density, params.particle_density.clamp(0.0, 1.0));
+        self.program.set_f32(self.u_shake, params.shake.max(0.0));
+
+        self.vbo.bind();
+        self.ibo.bind();
+        unsafe {
+            glEnableVertexAttribArray(0);
+            glVertexAttribPointer(0, 2, GL_FLOAT, 0, 8, core::ptr::null());
+            glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, core::ptr::null());
+            glDisableVertexAttribArray(0);
         }
     }
 }
