@@ -1190,11 +1190,16 @@ float hash21(vec2 p) {
     return fract(p.x * p.y);
 }
 
+mat2 rot2d(float a) {
+    float s = sin(a);
+    float c = cos(a);
+    return mat2(c, -s, s, c);
+}
+
 float ribbon(vec2 uv, float base_y, float freq, float speed, float phase, float thickness, float amp) {
     float wave =
         sin(uv.x * 3.14159 * freq + u_time * speed + phase) * 0.036 * amp +
-        cos(uv.x * 3.14159 * (freq * 0.65) - u_time * (speed * 0.6) + phase) * 0.018 * amp +
-        sin(u_time * 9.0 + uv.x * 12.0 + phase) * 0.012 * u_shake;
+        cos(uv.x * 3.14159 * (freq * 0.65) - u_time * (speed * 0.6) + phase) * 0.018 * amp;
 
     float d = abs(uv.y - (base_y + wave));
     float taper = sin(clamp(uv.x, 0.0, 1.0) * 3.14159);
@@ -1202,10 +1207,10 @@ float ribbon(vec2 uv, float base_y, float freq, float speed, float phase, float 
     return 1.0 - smoothstep(w * 0.25, w, d);
 }
 
-float particle_layer(vec2 uv, float aspect, float scale, float speed, float density, float shake) {
-    vec2 p = vec2(uv.x * aspect, uv.y) * scale;
+float particle_layer(vec2 uv, float aspect, float scale, float speed, float density, float shake, float angle) {
+    vec2 p = rot2d(angle) * vec2(uv.x * aspect, uv.y) * scale;
     p.y -= u_time * speed;
-    p.x += sin(u_time * 0.35 + p.y * 0.4) * 0.08 * (1.0 + shake * 2.5);
+    p.x += sin(u_time * 0.28 + p.y * 0.35) * 0.12;
 
     vec2 id = floor(p);
     vec2 gv = fract(p) - 0.5;
@@ -1215,21 +1220,21 @@ float particle_layer(vec2 uv, float aspect, float scale, float speed, float dens
         return 0.0;
     }
 
-    vec2 offset = (vec2(hash21(id + 1.7), hash21(id + 5.3)) - 0.5) * 0.62;
-    offset.x += sin(u_time * 7.0 + h * 18.0) * 0.08 * shake;
-    offset.y += cos(u_time * 6.0 + h * 14.0) * 0.08 * shake;
+    vec2 offset = (vec2(hash21(id + 1.7), hash21(id + 5.3)) - 0.5) * 0.82;
+    offset.x += sin(u_time * 2.8 + h * 19.0) * 0.06 * shake;
+    offset.y += cos(u_time * 2.4 + h * 13.0) * 0.06 * shake;
 
     float dist = length(gv - offset);
-    float size = mix(0.035, 0.085, fract(h * 17.3)) * (1.0 + shake * 0.35);
-    float twinkle = 0.55 + 0.45 * sin(u_time * 2.2 + h * 25.0);
-    return (1.0 - smoothstep(size * 0.2, size, dist)) * twinkle;
+    float size = mix(0.025, 0.072, fract(h * 17.3)) * (1.0 + shake * 0.22);
+    float twinkle = 0.50 + 0.50 * sin(u_time * 1.9 + h * 25.0);
+    return (1.0 - smoothstep(size * 0.18, size, dist)) * twinkle;
 }
 
 void main() {
     // Flip Y so uv.y = 0.0 is bottom, 1.0 is top
     vec2 uv = v_uv;
 
-    // Theme palettes: Frost Gray (0.0) vs Pure Black OLED (1.0)
+    // Theme palettes: Frost Gray (0.0) vs Pure Black (1.0)
     vec3 frost_a = vec3(0.067, 0.075, 0.094); // #111318
     vec3 frost_b = vec3(0.149, 0.165, 0.200); // #262a33
     vec3 oled_a  = vec3(0.000, 0.000, 0.000);
@@ -1256,12 +1261,13 @@ void main() {
         col += wave_col * (r1 * wave_strength + r2 * wave_strength * 0.72 + r3 * wave_strength * 0.52);
     }
 
-    // Two procedural floating particle layers
-    if (u_particle_density > 0.01) {
-        float p1 = particle_layer(uv, u_aspect, 6.0, 0.055, u_particle_density * 0.45, u_shake);
-        float p2 = particle_layer(uv + vec2(0.37, 0.19), u_aspect, 10.5, 0.085, u_particle_density * 0.32, u_shake);
-        float p_alpha = mix(0.45, 0.32, u_theme);
-        col += vec3(0.95, 0.97, 1.0) * (p1 * p_alpha + p2 * p_alpha * 0.6);
+    // Three procedural floating particle layers
+        if (u_particle_density > 0.01) {
+        float p1 = particle_layer(uv, u_aspect, 5.2, 0.045, u_particle_density * 0.42, u_shake, 0.22);
+        float p2 = particle_layer(uv + vec2(0.37, 0.19), u_aspect, 8.7, 0.070, u_particle_density * 0.35, u_shake, -0.64);
+        float p3 = particle_layer(uv + vec2(0.13, 0.61), u_aspect, 12.5, 0.095, u_particle_density * 0.26, u_shake, 1.08);
+        float p_alpha = mix(0.46, 0.34, u_theme);
+        col += vec3(0.95, 0.97, 1.0) * (p1 * p_alpha + p2 * p_alpha * 0.68 + p3 * p_alpha * 0.42);
     }
 
     gl_FragColor = vec4(col, 1.0);
