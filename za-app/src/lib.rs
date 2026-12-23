@@ -72,8 +72,8 @@ static GL_CTX: AtomicPtr<GlContext> = AtomicPtr::new(core::ptr::null_mut());
 static mut BACKDROP_STORAGE: MaybeUninit<BackdropRenderer> = MaybeUninit::uninit();
 static BACKDROP: AtomicPtr<BackdropRenderer> = AtomicPtr::new(core::ptr::null_mut());
 
-static mut BATCH_STORAGE: MaybeUninit<BatchRenderer<400, 600>> = MaybeUninit::uninit();
-static BATCH: AtomicPtr<BatchRenderer<400, 600>> = AtomicPtr::new(core::ptr::null_mut());
+static mut BATCH_STORAGE: MaybeUninit<BatchRenderer<2048, 3072>> = MaybeUninit::uninit();
+static BATCH: AtomicPtr<BatchRenderer<2048, 3072>> = AtomicPtr::new(core::ptr::null_mut());
 
 // --- Font atlas ---
 static FONT_ATLAS_BYTES: &[u8] = include_bytes!("../../assets/font_msdf.rgba");
@@ -307,7 +307,7 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnFrame(
 
         let batch_ptr = BATCH.load(Ordering::Acquire);
         if batch_ptr.is_null() {
-            match BatchRenderer::<400, 600>::new() {
+            match BatchRenderer::<2048, 3072>::new() {
                 Ok(batch) => {
                     BATCH_STORAGE.write(batch);
                     BATCH.store(BATCH_STORAGE.as_mut_ptr(), Ordering::Release);
