@@ -1,21 +1,95 @@
 #![no_std]
 #![allow(warnings)]
 
-use core::sync::atomic::{AtomicI32, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 
 use za_gles::font::{draw_text, BitmapFont};
 use za_gles::{BatchRenderer, RoundedRenderer};
 use za_math::{Color, Mat4, Rect};
 
-// ===== حالة الواجهة (0 = Games, 1 = Media, 2 = Settings) =====
+// ===== Game Library Metadata (no_std, zero-alloc) =====
+pub struct GameEntry {
+    pub title: &'static str,
+    pub system: &'static str,
+    pub subtitle: &'static str,
+    pub rom_size: &'static str,
+    pub compat: &'static str,
+    pub tile_color: Color,
+}
+
+pub const GAMES: [GameEntry; 5] = [
+    GameEntry {
+        title: "Collect",
+        system: "Atari 2600",
+        subtitle: "Native Rust  -  AAudio 44.1kHz",
+        rom_size: "4 KB",
+        compat: "Playable",
+        tile_color: Color::new(0.11, 0.18, 0.30, 0.88),
+    },
+    GameEntry {
+        title: "Pitfall!",
+        system: "Atari 2600",
+        subtitle: "Multi-screen playfield & sprites",
+        rom_size: "4 KB",
+        compat: "In-Game",
+        tile_color: Color::new(0.10, 0.22, 0.19, 0.84),
+    },
+    GameEntry {
+        title: "Combat",
+        system: "Atari 2600",
+        subtitle: "2-player tanks & biplanes",
+        rom_size: "2 KB",
+        compat: "Playable",
+        tile_color: Color::new(0.24, 0.17, 0.11, 0.84),
+    },
+    GameEntry {
+        title: "River Raid",
+        system: "Atari 2600",
+        subtitle: "Vertical scrolling jet shooter",
+        rom_size: "4 KB",
+        compat: "In-Game",
+        tile_color: Color::new(0.10, 0.21, 0.27, 0.84),
+    },
+    GameEntry {
+        title: "Space Invaders",
+        system: "Atari 2600",
+        subtitle: "Classic arcade poly-counter audio",
+        rom_size: "4 KB",
+        compat: "Playable",
+        tile_color: Color::new(0.19, 0.14, 0.25, 0.84),
+    },
+];
+
+pub enum TouchAction {
+    None,
+    TabChanged(i32),
+    GameSelected(i32),
+    PlayGame(i32),
+    ImportRom,
+    SettingChanged(i32),
+}
+
+// ===== حالة الواجهة =====
 pub struct XmbState {
-    selected: AtomicI32,
+    selected: AtomicI32,       // 0 = Games, 1 = Media, 2 = Settings
+    game_idx: AtomicI32,       // 0..GAMES.len()
+    setting_idx: AtomicI32,    // 0..5
+    theme_oled: AtomicBool,    // false = Frost Gray, true = Pure Black OLED
+    wave_level: AtomicI32,     // 0=Off, 1=50%, 2=100%, 3=140%
+    particle_level: AtomicI32, // 0=Off, 1=35%, 2=70%, 3=100%
+    fps_overlay: AtomicBool,   // false=OFF, true=ON
 }
 
 impl XmbState {
     pub const fn new() -> Self {
         Self {
-            selected: AtomicI32::new(0), // Default: Games (PS5 style)
+            selected: AtomicI32::new(0),
+            game_idx: AtomicI32::new(0),
+            setting_idx: AtomicI32::new(0),
+            theme_oled: AtomicBool::new(false),
+            wave_level: AtomicI32::new(2),
+            particle_level: AtomicI32::new(2),
+            fps_overlay: AtomicBool::new(false),
         }
     }
 
@@ -24,17 +98,165 @@ impl XmbState {
     }
 
     pub fn set_selected(&self, index: i32) {
-        self.selected.store(index, Ordering::Release);
+        self.selected.store(index.clamp(0, 2), Ordering::Release);
     }
 
+    pub fn get_game_idx(&self) -> usize {
+        let i = self.game_idx.load(Ordering::Acquire).clamp(0, (GAMES.len() - 1) as i32);
+        i as usize
+    }
+
+    pub fn get_setting_idx(&self) -> usize {
+        self.setting_idx.load(Ordering::Acquire).clamp(0, 4) as usize
+    }
+
+    pub fn is_oled(&self) -> bool {
+        self.theme_oled.load(Ordering::Acquire)
+    }
+
+    pub fn wave_amp(&self) -> f32 {
+        match self.wave_level.load(Ordering::Acquire) {
+            0 => 0.0,
+            1 => 0.5,
+            2 => 1.0,
+            _ => 1.4,
+        }
+    }
+
+    pub fn wave_label(&self) -> &'static str {
+        match self.wave_level.load(Ordering::Acquire) {
+            0 => "Off",
+            1 => "50%",
+            2 => "100%",
+            _ => "140%",
+        }
+    }
+
+    pub fn particle_density(&self) -> f32 {
+        match self.particle_level.load(Ordering::Acquire) {
+            0 => 0.0,
+            1 => 0.35,
+            2 => 0.70,
+            _ => 1.0,
+        }
+    }
+
+    pub fn particle_label(&self) -> &'static str {
+        match self.particle_level.load(Ordering::Acquire) {
+            0 => "Off",
+            1 => "35%",
+            2 => "70%",
+            _ => "100%",
+        }
+    }
+
+    pub fn fps_overlay(&self) -> bool {
+        self.fps_overlay.load(Ordering::Acquire)
+    }
+
+    // Legacy wrapper (kept for compatibility)
     pub fn handle_touch(&self, x: f32, screen_width: f32) {
         if x < screen_width * 0.33 {
-            self.set_selected(0); // Games
+            self.set_selected(0);
         } else if x < screen_width * 0.66 {
-            self.set_selected(1); // Media
+            self.set_selected(1);
         } else {
-            self.set_selected(2); // Settings
+            self.set_selected(2);
         }
+    }
+
+    // Full (x, y) hit-testing for tabs, game tiles, Play pill & Settings rows
+    pub fn handle_touch_xy(&self, x: f32, y: f32, w: f32, h: f32) -> TouchAction {
+        if w <= 0.0 || h <= 0.0 {
+            return TouchAction::None;
+        }
+        let pad_x = w * 0.055;
+
+        // 1. Top bar tabs
+        if y < h * 0.155 {
+            if x < pad_x + w * 0.105 {
+                self.set_selected(0);
+                return TouchAction::TabChanged(0);
+            } else if x < pad_x + w * 0.235 {
+                self.set_selected(1);
+                return TouchAction::TabChanged(1);
+            } else if x > w - pad_x - w * 0.15 {
+                self.set_selected(2);
+                return TouchAction::TabChanged(2);
+            }
+            return TouchAction::None;
+        }
+
+        let tab = self.get_selected();
+
+        // 2. Games view hit-testing
+        if tab == 0 {
+            let row_y = h * 0.175;
+            let sel_size = h * 0.145;
+            let small_size = h * 0.112;
+            let gap = w * 0.015;
+            let sel_game = self.get_game_idx();
+
+            // Check horizontal icon row (5 games + 1 "+ ROM" tile)
+            if y >= row_y - 8.0 && y <= row_y + sel_size + 10.0 {
+                let mut cx = pad_x;
+                for i in 0..=GAMES.len() {
+                    let sz = if i == sel_game { sel_size } else { small_size };
+                    if x >= cx && x <= cx + sz {
+                        if i < GAMES.len() {
+                            self.game_idx.store(i as i32, Ordering::Release);
+                            return TouchAction::GameSelected(i as i32);
+                        } else {
+                            return TouchAction::ImportRom;
+                        }
+                    }
+                    cx += sz + gap;
+                }
+            }
+
+            // Check Play pill button
+            let play_h = h * 0.074;
+            let play_x = pad_x;
+            let play_y = h * 0.80;
+            let play_w = w * 0.17;
+            if x >= play_x && x <= play_x + play_w && y >= play_y - 6.0 && y <= play_y + play_h + 6.0 {
+                return TouchAction::PlayGame(sel_game as i32);
+            }
+        } else if tab == 2 {
+            // 3. Settings vertical list hit-testing
+            let list_x = pad_x + w * 0.04;
+            let list_w = w * 0.56;
+            let start_y = h * 0.26;
+            let row_h = h * 0.095;
+
+            if x >= list_x && x <= list_x + list_w && y >= start_y && y <= start_y + row_h * 5.0 {
+                let idx = ((y - start_y) / row_h) as i32;
+                let idx = idx.clamp(0, 4);
+                self.setting_idx.store(idx, Ordering::Release);
+                match idx {
+                    0 => {
+                        let next = !self.theme_oled.load(Ordering::Acquire);
+                        self.theme_oled.store(next, Ordering::Release);
+                    }
+                    1 => {
+                        let next = (self.wave_level.load(Ordering::Acquire) + 1) % 4;
+                        self.wave_level.store(next, Ordering::Release);
+                    }
+                    2 => {
+                        let next = (self.particle_level.load(Ordering::Acquire) + 1) % 4;
+                        self.particle_level.store(next, Ordering::Release);
+                    }
+                    3 => {
+                        let next = !self.fps_overlay.load(Ordering::Acquire);
+                        self.fps_overlay.store(next, Ordering::Release);
+                    }
+                    _ => {}
+                }
+                return TouchAction::SettingChanged(idx);
+            }
+        }
+
+        TouchAction::None
     }
 }
 
@@ -107,33 +329,31 @@ pub fn draw_xmb_rounded(
     }
 
     if tab == 0 {
-        // --- GAMES: PS5 Horizontal Rounded Icon Row ---
+        // --- GAMES: Dynamic PS5 Horizontal Rounded Icon Row ---
         let row_y = h * 0.175;
         let sel_size = h * 0.145;
         let small_size = h * 0.112;
         let gap = w * 0.015;
+        let sel_game = state.get_game_idx();
         let mut cursor_x = pad_x;
 
-        let tile_colors = [
-            Color::new(0.11, 0.18, 0.30, 0.88), // Collect
-            Color::new(0.10, 0.22, 0.19, 0.84), // Pitfall
-            Color::new(0.24, 0.17, 0.11, 0.84), // Combat
-            Color::new(0.10, 0.21, 0.27, 0.84), // River Raid
-            Color::new(0.19, 0.14, 0.25, 0.84), // Space Invaders
-            Color::new(0.14, 0.16, 0.20, 0.55), // + ROM
-        ];
-
-        for (i, c) in tile_colors.iter().enumerate() {
-            let is_sel = i == 0;
+        for i in 0..=GAMES.len() {
+            let is_sel = i == sel_game;
             let sz = if is_sel { sel_size } else { small_size };
             let r = Rect::from_coords(cursor_x, row_y, sz, sz);
             let radius = sz * 0.20;
+            let fill = if i < GAMES.len() {
+                GAMES[i].tile_color
+            } else {
+                Color::new(0.14, 0.16, 0.20, 0.55)
+            };
+
             if is_sel {
                 rounded.draw_rect(
                     matrix,
                     r,
                     radius,
-                    *c,
+                    fill,
                     2.6,
                     Color::new(0.96, 0.97, 1.0, 0.92),
                 );
@@ -142,7 +362,7 @@ pub fn draw_xmb_rounded(
                     matrix,
                     r,
                     radius,
-                    *c,
+                    fill,
                     1.2,
                     Color::new(1.0, 1.0, 1.0, 0.18),
                 );
@@ -191,10 +411,11 @@ pub fn draw_xmb_rounded(
         let list_w = w * 0.56;
         let start_y = h * 0.26;
         let row_h = h * 0.095;
+        let sel_row = state.get_setting_idx();
 
         for i in 0..5 {
             let ry = start_y + (i as f32) * row_h;
-            if i == 0 {
+            if i == sel_row {
                 let r = Rect::from_coords(list_x, ry, list_w, row_h - 4.0);
                 rounded.draw_rect(
                     matrix,
@@ -205,7 +426,6 @@ pub fn draw_xmb_rounded(
                     Color::new(1.0, 1.0, 1.0, 0.76),
                 );
             } else {
-                // Thin subtle separator line
                 rounded.draw_rect(
                     matrix,
                     Rect::from_coords(list_x, ry + row_h - 5.0, list_w, 1.2),
@@ -271,19 +491,26 @@ pub fn draw_xmb_text<const V: usize, const I: usize>(
     );
 
     if tab == 0 {
+        let sel_game = state.get_game_idx();
+        let game = &GAMES[sel_game];
+
         // Selected game caption under icon row
         let sub_scale = (h * 0.028) / font.line_height;
         batch.px_range = 8.0 * sub_scale;
-        draw_text(batch, font, "Collect  |  Atari 2600", pad_x, h * 0.345, sub_scale, soft);
+        draw_text(batch, font, game.title, pad_x, h * 0.345, sub_scale, white);
+        let tw = font.measure_text(game.title, sub_scale);
+        draw_text(batch, font, "  |  ", pad_x + tw, h * 0.345, sub_scale, muted);
+        let pw = font.measure_text("  |  ", sub_scale);
+        draw_text(batch, font, game.system, pad_x + tw + pw, h * 0.345, sub_scale, soft);
 
-        // Centered "+ ROM" inside the 6th rounded tile
+        // Centered "+ ROM" inside the last rounded tile
         let small_size = h * 0.112;
         let sel_size = h * 0.145;
         let gap = w * 0.015;
         let rom_scale = sub_scale * 0.82;
         batch.px_range = 8.0 * rom_scale;
         let rom_w = font.measure_text("+ ROM", rom_scale);
-        let rom_tile_x = pad_x + sel_size + small_size * 4.0 + gap * 5.0;
+        let rom_tile_x = pad_x + sel_size + small_size * ((GAMES.len() - 1) as f32) + gap * (GAMES.len() as f32);
         let rom_x = rom_tile_x + (small_size - rom_w) * 0.5;
         let rom_y = h * 0.175 + (small_size - font.line_height * rom_scale) * 0.5;
         draw_text(batch, font, "+ ROM", rom_x, rom_y, rom_scale, soft);
@@ -291,20 +518,12 @@ pub fn draw_xmb_text<const V: usize, const I: usize>(
         // Hero title
         let title_scale = (h * 0.085) / font.line_height;
         batch.px_range = 8.0 * title_scale;
-        draw_text(batch, font, "Collect", pad_x, h * 0.635, title_scale, white);
+        draw_text(batch, font, game.title, pad_x, h * 0.635, title_scale, white);
 
         // Hero subtitle
         let body_scale = (h * 0.028) / font.line_height;
         batch.px_range = 8.0 * body_scale;
-        draw_text(
-            batch,
-            font,
-            "Native Rust  -  AAudio 44.1kHz",
-            pad_x,
-            h * 0.735,
-            body_scale,
-            muted,
-        );
+        draw_text(batch, font, game.subtitle, pad_x, h * 0.735, body_scale, muted);
 
         // Play button text (centered inside pill)
         let play_scale = (h * 0.036) / font.line_height;
@@ -323,8 +542,8 @@ pub fn draw_xmb_text<const V: usize, const I: usize>(
         draw_text(batch, font, "ROM Size", card_x + w * 0.165, h * 0.79, card_scale, muted);
 
         batch.px_range = 8.0 * val_scale;
-        draw_text(batch, font, "Playable", card_x, h * 0.83, val_scale, white);
-        draw_text(batch, font, "4 KB", card_x + w * 0.165, h * 0.83, val_scale, white);
+        draw_text(batch, font, game.compat, card_x, h * 0.83, val_scale, white);
+        draw_text(batch, font, game.rom_size, card_x + w * 0.165, h * 0.83, val_scale, white);
     } else if tab == 1 {
         // --- MEDIA ---
         let heading_scale = (h * 0.052) / font.line_height;
@@ -344,36 +563,35 @@ pub fn draw_xmb_text<const V: usize, const I: usize>(
             muted,
         );
     } else {
-        // --- SETTINGS (PS5 white & gray) ---
+        // --- SETTINGS (interactive PS5 white & gray) ---
         let heading_scale = (h * 0.052) / font.line_height;
-        let row_scale = (h * 0.034) / font.line_height;
+        let row_scale = (h * 0.032) / font.line_height;
         let list_x = pad_x + w * 0.04 + w * 0.022;
+        let list_right = pad_x + w * 0.04 + w * 0.56 - w * 0.022;
         let start_y = h * 0.26;
         let row_h = h * 0.095;
+        let sel_row = state.get_setting_idx();
 
         batch.px_range = 8.0 * heading_scale;
         draw_text(batch, font, "Settings", pad_x + w * 0.04, h * 0.16, heading_scale, white);
 
-        let items = [
-            "Theme:  Frost Gray / OLED Black",
-            "Wave & Particles",
-            "FPS Overlay",
-            "Audio (AAudio)",
-            "System",
+        let labels = ["Theme", "Wave Intensity", "Particles", "FPS Overlay", "System"];
+        let values = [
+            if state.is_oled() { "OLED Black" } else { "Frost Gray" },
+            state.wave_label(),
+            state.particle_label(),
+            if state.fps_overlay() { "ON" } else { "OFF" },
+            "no_std",
         ];
 
         batch.px_range = 8.0 * row_scale;
-        for (i, label) in items.iter().enumerate() {
+        for i in 0..5 {
             let ry = start_y + (i as f32) * row_h + (row_h - font.line_height * row_scale) * 0.42;
-            draw_text(
-                batch,
-                font,
-                label,
-                list_x,
-                ry,
-                row_scale,
-                if i == 0 { white } else { soft },
-            );
+            let c = if i == sel_row { white } else { soft };
+            draw_text(batch, font, labels[i], list_x, ry, row_scale, c);
+
+            let vw = font.measure_text(values[i], row_scale);
+            draw_text(batch, font, values[i], list_right - vw, ry, row_scale, if i == sel_row { white } else { muted });
         }
     }
 }

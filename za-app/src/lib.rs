@@ -12,7 +12,7 @@ use za_gles::font::BitmapFont;
 use za_gles::{BackdropParams, BackdropRenderer, BatchRenderer, GlContext, RoundedRenderer};
 use za_math::Mat4;
 use za_sys::NativeWindow;
-use za_xmb::XmbState;
+use za_xmb::{TouchAction, XmbState};
 
 // ===== LOGGING =====
 #[macro_export]
@@ -251,26 +251,31 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnTouch(
     if action == 0 {
         let w = WIDTH.load(Ordering::Acquire) as f32;
         let h = HEIGHT.load(Ordering::Acquire) as f32;
-
-        // Top-right tap toggles Frost Gray <-> Pure Black (OLED)
-        if w > 0.0 && h > 0.0 && x > w * 0.80 && y < h * 0.16 {
-            let next = !THEME_OLED.load(Ordering::Acquire);
-            THEME_OLED.store(next, Ordering::Release);
-            SHAKE_ENERGY.store(1800, Ordering::Release);
-            logfox!("ZAVOGLES", "Theme OLED: {}", next);
-            return;
+        if w > 0.0 && h > 0.0 {
+            match XMB_STATE.handle_touch_xy(x, y, w, h) {
+                TouchAction::TabChanged(t) => {
+                    logfox!("ZAVOGLES", "Tab: {}", t);
+                }
+                TouchAction::GameSelected(g) => {
+                    SHAKE_ENERGY.store(1200, Ordering::Release);
+                    logfox!("ZAVOGLES", "Selected game: {}", g);
+                }
+                TouchAction::PlayGame(g) => {
+                    SHAKE_ENERGY.store(1800, Ordering::Release);
+                    logfox!("ZAVOGLES", "Play game requested: {}", g);
+                }
+                TouchAction::ImportRom => {
+                    logfox!("ZAVOGLES", "Import ROM requested");
+                }
+                TouchAction::SettingChanged(s) => {
+                    SHAKE_ENERGY.store(1000, Ordering::Release);
+                    logfox!("ZAVOGLES", "Setting changed: {}", s);
+                }
+                TouchAction::None => {
+                    SHAKE_ENERGY.store(800, Ordering::Release);
+                }
+            }
         }
-
-        if w > 0.0 {
-            XMB_STATE.handle_touch(x, w);
-            SHAKE_ENERGY.store(1200, Ordering::Release);
-        }
-
-        logfox!(
-            "ZAVOGLES",
-            "Selected category: {}",
-            XMB_STATE.get_selected()
-        );
     }
 }
 
@@ -355,10 +360,10 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnFrame(
         let bd_ptr = BACKDROP.load(Ordering::Acquire);
         if !bd_ptr.is_null() {
             let backdrop = &*bd_ptr;
-            let params = BackdropParams {
-                theme: if THEME_OLED.load(Ordering::Acquire) { 1.0 } else { 0.0 },
-                wave_amp: 1.0,
-                particle_density: 0.7,
+                        let params = BackdropParams {
+                theme: if XMB_STATE.is_oled() { 1.0 } else { 0.0 },
+                wave_amp: XMB_STATE.wave_amp(),
+                particle_density: XMB_STATE.particle_density(),
                 shake: (shake_raw as f32) / 1000.0,
             };
             backdrop.draw(w, h, time, &params);
