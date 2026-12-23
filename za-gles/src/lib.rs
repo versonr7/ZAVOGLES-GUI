@@ -167,6 +167,8 @@ extern "C" {
     pub fn glUniform1i(location: c_int, v: c_int);
     pub fn glViewport(x: c_int, y: c_int, width: c_int, height: c_int);
     pub fn glUniform1f(location: c_int, v: f32);
+    pub fn glUniform2f(location: c_int, x: f32, y: f32);
+    pub fn glUniform4f(location: c_int, x: f32, y: f32, z: f32, w: f32);
     pub fn glClearColor(r: f32, g: f32, b: f32, a: f32);
     pub fn glClear(mask: c_int);
     pub fn glEnable(cap: c_int);
@@ -247,6 +249,8 @@ pub mod gl_mock {
     pub unsafe fn glViewport(_: c_int, _: c_int, _: c_int, _: c_int) {}
     pub unsafe fn glBindAttribLocation(_: c_int, _: c_int, _: *const c_char) {}
     pub unsafe fn glUniform1f(_: c_int, _: f32) {}
+    pub unsafe fn glUniform2f(_: c_int, _: f32, _: f32) {}
+    pub unsafe fn glUniform4f(_: c_int, _: f32, _: f32, _: f32, _: f32) {}
     pub unsafe fn glClearColor(_: f32, _: f32, _: f32, _: f32) {}
     pub unsafe fn glClear(_: c_int) {}
     pub unsafe fn glEnable(_: c_int) {}
@@ -581,6 +585,16 @@ impl Program {
     pub fn set_f32(&self, loc: c_int, v: f32) {
         unsafe {
             glUniform1f(loc, v);
+        }
+    }
+      pub fn set_vec2(&self, loc: c_int, x: f32, y: f32) {
+        unsafe {
+            glUniform2f(loc, x, y);
+        }
+    }
+    pub fn set_vec4(&self, loc: c_int, x: f32, y: f32, z: f32, w: f32) {
+        unsafe {
+            glUniform4f(loc, x, y, z, w);
         }
     }
     pub fn set_i32(&self, loc: c_int, v: i32) {
@@ -1369,6 +1383,153 @@ impl BackdropRenderer {
         self.program
             .set_f32(self.u_particle_density, params.particle_density.clamp(0.0, 1.0));
         self.program.set_f32(self.u_shake, params.shake.max(0.0));
+
+        self.vbo.bind();
+        self.ibo.bind();
+        unsafe {
+            glEnableVertexAttribArray(0);
+            glVertexAttribPointer(0, 2, GL_FLOAT, 0, 8, core::ptr::null());
+            glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, core::ptr::null());
+            glDisableVertexAttribArray(0);
+        }
+    }
+}
+  // ==================== ZAVOGLES v2 SDF Rounded Rectangles ====================
+
+pub const ROUNDED_VERTEX_SHADER: &str = r#"
+attribute vec2 a_pos;
+varying vec2 v_local;
+uniform mat4 u_matrix;
+uniform vec2 u_origin;
+uniform vec2 u_size;
+
+void main() {
+    v_local = a_pos * u_size;
+    vec2 world = u_origin + v_local;
+    gl_Position = u_matrix * vec4(world, 0.0, 1.0);
+}
+"#;
+
+pub const ROUNDED_FRAGMENT_SHADER: &str = r#"
+precision mediump float;
+
+varying vec2 v_local;
+uniform vec2 u_size;
+uniform float u_radius;
+uniform vec4 u_fill;
+uniform float u_border_w;
+uniform vec4 u_border_col;
+
+float sd_round_box(vec2 p, vec2 b, float r) {
+    vec2 q = abs(p) - b + vec2(r);
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
+void main() {
+    vec2 half_size = u_size * 0.5;
+    vec2 p = v_local - half_size;
+    float r = clamp(u_radius, 0.0, min(half_size.x, half_size.y));
+
+    float d = sd_round_box(p, half_size, r);
+
+    // Anti-aliased outer edge (~1.4px soft feather)
+    float outer_alpha = 1.0 - smoothstep(-0.7, 0.7, d);
+
+    // Anti-aliased inner border
+    float border_mask = 0.0;
+    if (u_border_w > 0.01) {
+        border_mask = smoothstep(-u_border_w - 0.7, -u_border_w + 0.7, d);
+    }
+
+    vec4 col = mix(u_fill, u_border_col, border_mask);
+    gl_FragColor = vec4(col.rgb, col.a * outer_alpha);
+}
+"#;
+
+pub struct RoundedRenderer {
+    program: Program,
+    vbo: Buffer,
+    ibo: Buffer,
+    u_matrix: c_int,
+    u_origin: c_int,
+    u_size: c_int,
+    u_radius: c_int,
+    u_fill: c_int,
+    u_border_w: c_int,
+    u_border_col: c_int,
+}
+
+impl RoundedRenderer {
+    pub fn new() -> Result<Self, i32> {
+        let vs = Shader::from_source(GL_VERTEX_SHADER, ROUNDED_VERTEX_SHADER)?;
+        let fs = Shader::from_source(GL_FRAGMENT_SHADER, ROUNDED_FRAGMENT_SHADER)?;
+        let program = Program::new()?;
+        program.bind_attrib_location(0, "a_pos");
+        program.attach_shader(&vs);
+        program.attach_shader(&fs);
+        program.link()?;
+
+        let u_matrix = program.uniform_location("u_matrix");
+        let u_origin = program.uniform_location("u_origin");
+        let u_size = program.uniform_location("u_size");
+        let u_radius = program.uniform_location("u_radius");
+        let u_fill = program.uniform_location("u_fill");
+        let u_border_w = program.uniform_location("u_border_w");
+        let u_border_col = program.uniform_location("u_border_col");
+
+        // Unit quad (0..1)
+        let verts: [f32; 8] = [0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0];
+        let indices: [u16; 6] = [0, 1, 2, 0, 2, 3];
+
+        let vbo = Buffer::new(GL_ARRAY_BUFFER)?;
+        vbo.upload(&verts, GL_STATIC_DRAW);
+
+        let ibo = Buffer::new(GL_ELEMENT_ARRAY_BUFFER)?;
+        ibo.upload(&indices, GL_STATIC_DRAW);
+
+        Ok(Self {
+            program,
+            vbo,
+            ibo,
+            u_matrix,
+            u_origin,
+            u_size,
+            u_radius,
+            u_fill,
+            u_border_w,
+            u_border_col,
+        })
+    }
+
+    pub fn draw_rect(
+        &self,
+        matrix: &Mat4,
+        rect: Rect,
+        radius: f32,
+        fill: Color,
+        border_width: f32,
+        border_color: Color,
+    ) {
+        let w = rect.max.x - rect.min.x;
+        let h = rect.max.y - rect.min.y;
+        if w <= 0.0 || h <= 0.0 {
+            return;
+        }
+
+        self.program.use_program();
+        self.program.set_mat4(self.u_matrix, matrix);
+        self.program.set_vec2(self.u_origin, rect.min.x, rect.min.y);
+        self.program.set_vec2(self.u_size, w, h);
+        self.program.set_f32(self.u_radius, radius);
+        self.program.set_vec4(self.u_fill, fill.r, fill.g, fill.b, fill.a);
+        self.program.set_f32(self.u_border_w, border_width);
+        self.program.set_vec4(
+            self.u_border_col,
+            border_color.r,
+            border_color.g,
+            border_color.b,
+            border_color.a,
+        );
 
         self.vbo.bind();
         self.ibo.bind();

@@ -9,7 +9,7 @@ use core::mem::MaybeUninit;
 use core::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, AtomicU32, Ordering};
 
 use za_gles::font::BitmapFont;
-use za_gles::{BackdropParams, BackdropRenderer, BatchRenderer, GlContext};
+use za_gles::{BackdropParams, BackdropRenderer, BatchRenderer, GlContext, RoundedRenderer};
 use za_math::Mat4;
 use za_sys::NativeWindow;
 use za_xmb::XmbState;
@@ -72,6 +72,9 @@ static GL_CTX: AtomicPtr<GlContext> = AtomicPtr::new(core::ptr::null_mut());
 static mut BACKDROP_STORAGE: MaybeUninit<BackdropRenderer> = MaybeUninit::uninit();
 static BACKDROP: AtomicPtr<BackdropRenderer> = AtomicPtr::new(core::ptr::null_mut());
 
+static mut ROUNDED_STORAGE: MaybeUninit<RoundedRenderer> = MaybeUninit::uninit();
+static ROUNDED: AtomicPtr<RoundedRenderer> = AtomicPtr::new(core::ptr::null_mut());
+
 static mut BATCH_STORAGE: MaybeUninit<BatchRenderer<2048, 3072>> = MaybeUninit::uninit();
 static BATCH: AtomicPtr<BatchRenderer<2048, 3072>> = AtomicPtr::new(core::ptr::null_mut());
 
@@ -89,34 +92,45 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnRenderThre
     _env: *mut c_void,
     _class: *mut c_void,
 ) {
+    // 1. Mark state inactive first so no frame starts during teardown
+    RUNNING.store(false, Ordering::Release);
+    INITIALIZED.store(false, Ordering::Release);
+    NEED_MAKE_CURRENT.store(false, Ordering::Release);
+
+    let _guard = FrameLockGuard::try_acquire();
+
     unsafe {
-        let ctx_ptr = GL_CTX.load(Ordering::Acquire);
-        if !ctx_ptr.is_null() {
-            let _ = (*ctx_ptr).make_current();
-        }
+        let ctx_ptr = GL_CTX.swap(core::ptr::null_mut(), Ordering::AcqRel);
+        let has_current = if !ctx_ptr.is_null() {
+            match (*ctx_ptr).make_current() {
+                Ok(()) => true,
+                Err(e) => {
+                    logfox!("ZAVOGLES", "WARN: make_current failed on exit: {}", e);
+                    false
+                }
+            }
+        } else {
+            false
+        };
 
-        if !FONT.load(Ordering::Relaxed).is_null() {
+        // 2. Atomically take ownership (zero double-drop risk)
+        if !FONT.swap(core::ptr::null_mut(), Ordering::AcqRel).is_null() && has_current {
             core::ptr::drop_in_place(FONT_STORAGE.as_mut_ptr());
-            FONT.store(core::ptr::null_mut(), Ordering::Release);
         }
-
-        if !BATCH.load(Ordering::Relaxed).is_null() {
+        if !BATCH.swap(core::ptr::null_mut(), Ordering::AcqRel).is_null() && has_current {
             core::ptr::drop_in_place(BATCH_STORAGE.as_mut_ptr());
-            BATCH.store(core::ptr::null_mut(), Ordering::Release);
         }
-
-        if !BACKDROP.load(Ordering::Relaxed).is_null() {
+        if !ROUNDED.swap(core::ptr::null_mut(), Ordering::AcqRel).is_null() && has_current {
+            core::ptr::drop_in_place(ROUNDED_STORAGE.as_mut_ptr());
+        }
+        if !BACKDROP.swap(core::ptr::null_mut(), Ordering::AcqRel).is_null() && has_current {
             core::ptr::drop_in_place(BACKDROP_STORAGE.as_mut_ptr());
-            BACKDROP.store(core::ptr::null_mut(), Ordering::Release);
         }
 
-        if !GL_CTX.load(Ordering::Relaxed).is_null() {
+        // 3. Drop GL context last
+        if !ctx_ptr.is_null() {
             core::ptr::drop_in_place(GL_CTX_STORAGE.as_mut_ptr());
-            GL_CTX.store(core::ptr::null_mut(), Ordering::Release);
         }
-
-        INITIALIZED.store(false, Ordering::Release);
-        NEED_MAKE_CURRENT.store(false, Ordering::Release);
     }
 }
 
@@ -334,9 +348,9 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnFrame(
         let matrix = Mat4::ortho(0.0, w, h, 0.0, -1.0, 1.0);
 
         // --- ZAVOGLES v2 BACKDROP (Frost Gray / OLED Black + Silk Wave + Particles) ---
-        let shake_raw = SHAKE_ENERGY.load(Ordering::Relaxed);
-        let shake_next = (shake_raw * 94) / 100;
-        SHAKE_ENERGY.store(shake_next, Ordering::Relaxed);
+        let shake_raw = SHAKE_ENERGY
+    .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |v| Some((v * 94) / 100))
+    .unwrap_or(0);
 
         let bd_ptr = BACKDROP.load(Ordering::Acquire);
         if !bd_ptr.is_null() {
@@ -350,10 +364,26 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnFrame(
             backdrop.draw(w, h, time, &params);
         }
 
-        // --- UI BUTTONS ---
-        batch.begin_frame();
-        za_xmb::draw_xmb_buttons(batch, &XMB_STATE, w, h);
-        batch.end_frame(&matrix, time, 0.0, 0.0);
+                // Lazy-init RoundedRenderer on render thread
+        if ROUNDED.load(Ordering::Acquire).is_null() {
+            match RoundedRenderer::new() {
+                Ok(r) => {
+                    ROUNDED_STORAGE.write(r);
+                    ROUNDED.store(ROUNDED_STORAGE.as_mut_ptr(), Ordering::Release);
+                    logfox!("ZAVOGLES", "RoundedRenderer created");
+                }
+                Err(e) => {
+                    logfox!("ZAVOGLES", "ERROR: RoundedRenderer failed: {}", e);
+                }
+            }
+        }
+
+        // --- PS5 SDF ROUNDED UI ---
+        let r_ptr = ROUNDED.load(Ordering::Acquire);
+        if !r_ptr.is_null() {
+            let rounded = &*r_ptr;
+            za_xmb::draw_xmb_rounded(rounded, &matrix, &XMB_STATE, w, h);
+        }
 
         // --- LOAD FONT IF NEEDED ---
         let font_ptr2 = FONT.load(Ordering::Acquire);
