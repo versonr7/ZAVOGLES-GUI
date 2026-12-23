@@ -6,7 +6,7 @@ use glyphs_msdf::FONT_GLYPHS;
 
 use core::ffi::{c_int, c_void};
 use core::mem::MaybeUninit;
-use core::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, AtomicU32, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, AtomicU32, AtomicU64, Ordering};
 
 use za_gles::font::BitmapFont;
 use za_gles::{BackdropParams, BackdropRenderer, BatchRenderer, GlContext, RoundedRenderer};
@@ -45,11 +45,26 @@ static NEED_MAKE_CURRENT: AtomicBool = AtomicBool::new(false);
 static THEME_OLED: AtomicBool = AtomicBool::new(false); // false = Frost Gray, true = Pure Black OLED
 static SHAKE_ENERGY: AtomicU32 = AtomicU32::new(0);     // fixed-point * 1000
 
+static CURRENT_FPS: AtomicU32 = AtomicU32::new(0);
+static FPS_FRAMES: AtomicU32 = AtomicU32::new(0);
+static FPS_LAST_NS: AtomicU64 = AtomicU64::new(0);
+
+fn now_ns() -> u64 {
+    let mut ts = libc::timespec {
+        tv_sec: 0,
+        tv_nsec: 0,
+    };
+    unsafe {
+        libc::clock_gettime(libc::CLOCK_MONOTONIC, &mut ts);
+    }
+    (ts.tv_sec as u64) * 1_000_000_000 + (ts.tv_nsec as u64)
+}
+
 struct FrameLockGuard;
 impl FrameLockGuard {
     fn try_acquire() -> Option<Self> {
-        if FRAME_LOCK
-            .compare_exchange(false, true, Ordering::Acquire, Ordering::Acquire)
+                if FRAME_LOCK
+            .compare_exchange(false, true, Ordering::Acquire, Ordering::Relaxed)
             .is_ok()
         {
             Some(FrameLockGuard)
@@ -257,26 +272,31 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnTouch(
                     logfox!("ZAVOGLES", "Tab: {}", t);
                 }
                 TouchAction::GameSelected(g) => {
-                    SHAKE_ENERGY.store(1200, Ordering::Release);
                     logfox!("ZAVOGLES", "Selected game: {}", g);
                 }
                 TouchAction::PlayGame(g) => {
-                    SHAKE_ENERGY.store(1800, Ordering::Release);
                     logfox!("ZAVOGLES", "Play game requested: {}", g);
                 }
                 TouchAction::ImportRom => {
                     logfox!("ZAVOGLES", "Import ROM requested");
                 }
                 TouchAction::SettingChanged(s) => {
-                    SHAKE_ENERGY.store(1000, Ordering::Release);
                     logfox!("ZAVOGLES", "Setting changed: {}", s);
                 }
-                TouchAction::None => {
-                    SHAKE_ENERGY.store(800, Ordering::Release);
-                }
+                TouchAction::None => {}
             }
         }
     }
+}
+
+#[no_mangle]
+pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnShake(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    intensity: f32,
+) {
+    let val = (intensity * 1000.0).clamp(0.0, 3500.0) as u32;
+    SHAKE_ENERGY.fetch_max(val, Ordering::AcqRel);
 }
 
 #[no_mangle]
@@ -348,6 +368,21 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnFrame(
         ctx.clear();
 
         let frame = FRAME_COUNT.fetch_add(1, Ordering::Relaxed);
+
+                      // Measure real FPS once per second (zero-alloc, thread-safe)
+        let t_now = now_ns();
+        let fps_frames = FPS_FRAMES.fetch_add(1, Ordering::Relaxed) + 1;
+        let last_ns = FPS_LAST_NS.load(Ordering::Relaxed);
+        if last_ns == 0 {
+            FPS_LAST_NS.store(t_now, Ordering::Relaxed);
+        } else if t_now.saturating_sub(last_ns) >= 1_000_000_000 {
+            let elapsed_ns = t_now.saturating_sub(last_ns);
+            let fps = ((fps_frames as u64) * 1_000_000_000 / elapsed_ns) as u32;
+            CURRENT_FPS.store(fps, Ordering::Release);
+            FPS_FRAMES.store(0, Ordering::Relaxed);
+            FPS_LAST_NS.store(t_now, Ordering::Relaxed);
+        }
+
         let time = (frame as f32) / 60.0;
 
         let matrix = Mat4::ortho(0.0, w, h, 0.0, -1.0, 1.0);
@@ -418,6 +453,24 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnFrame(
             batch.begin_frame();
             batch.is_msdf = true;
             za_xmb::draw_xmb_text(batch, &XMB_STATE, font, w, h);
+                      if XMB_STATE.fps_overlay() {
+                use core::fmt::Write;
+                let mut fps_buf = heapless::String::<16>::new();
+                let _ = core::write!(fps_buf, "FPS: {}", CURRENT_FPS.load(Ordering::Acquire));
+                let fps_scale = (h * 0.030) / font.line_height;
+                batch.px_range = 8.0 * fps_scale;
+                let tw = font.measure_text(fps_buf.as_str(), fps_scale);
+                let fps_color = za_math::Color::new(0.82, 0.96, 0.85, 0.95);
+                za_gles::font::draw_text(
+                    batch,
+                    font,
+                    fps_buf.as_str(),
+                    (w - tw) * 0.5,
+                    h * 0.078,
+                    fps_scale,
+                    fps_color,
+                );
+            }
             batch.end_frame(&matrix, time, 0.0, 0.0);
         }
 
