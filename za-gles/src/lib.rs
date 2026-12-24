@@ -497,7 +497,11 @@ void main() {
 "#;
 
 pub const WAVE_FRAGMENT_SHADER: &str = r#"
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 varying vec2 v_uv;
 varying vec4 v_color;
 uniform sampler2D u_texture;
@@ -1188,7 +1192,11 @@ void main() {
 "#;
 
 pub const BACKDROP_FRAGMENT_SHADER: &str = r#"
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 
 varying vec2 v_uv;
 uniform float u_time;
@@ -1411,7 +1419,11 @@ void main() {
 "#;
 
 pub const ROUNDED_FRAGMENT_SHADER: &str = r#"
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 
 varying vec2 v_local;
 uniform vec2 u_size;
