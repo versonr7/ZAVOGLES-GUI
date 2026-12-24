@@ -6,7 +6,9 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.Choreographer;
 import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.SurfaceHolder;
@@ -16,8 +18,10 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.util.Log;
 
-public class ZavoglesActivity extends Activity implements SurfaceHolder.Callback, SensorEventListener {
+public class ZavoglesActivity extends Activity
+        implements SurfaceHolder.Callback, SensorEventListener, Choreographer.FrameCallback {
     private static final String TAG = "ZAVOGLES";
+    private static final long MIN_FRAME_INTERVAL_NS = 14_000_000L; // keeps ~60 FPS even on 120/144Hz
 
     static {
         System.loadLibrary("za_app");
@@ -40,6 +44,11 @@ public class ZavoglesActivity extends Activity implements SurfaceHolder.Callback
     private volatile boolean surfaceValid = false;
     private Thread renderThread;
     private final Object threadLock = new Object();
+
+    // Hardware VSync signaling (UI Choreographer -> ZA-Render thread)
+    private final Object frameLock = new Object();
+    private boolean vsyncPending = false;
+    private long lastFrameTimeNs = 0L;
 
     // Real device accelerometer shake detection
     private SensorManager sensorManager;
@@ -91,21 +100,40 @@ public class ZavoglesActivity extends Activity implements SurfaceHolder.Callback
         }
     }
 
+    private void applySurfaceFrameRate(Surface surface) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && surface != null && surface.isValid()) {
+            try {
+                surface.setFrameRate(60.0f, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE);
+            } catch (Exception e) {
+                Log.w(TAG, "setFrameRate not supported: " + e.getMessage());
+            }
+        }
+    }
+
     private void startRenderThread() {
         synchronized (threadLock) {
             if (renderThread != null && renderThread.isAlive()) return;
             running = true;
+            lastFrameTimeNs = 0L;
+            synchronized (frameLock) {
+                vsyncPending = false;
+            }
             renderThread = new Thread(this::renderLoop, "ZA-Render");
             renderThread.start();
+            Choreographer.getInstance().postFrameCallback(this);
         }
     }
 
     private void stopRenderThread() {
+        Choreographer.getInstance().removeFrameCallback(this);
         Thread t;
         synchronized (threadLock) {
             running = false;
             t = renderThread;
             renderThread = null;
+        }
+        synchronized (frameLock) {
+            frameLock.notifyAll();
         }
         if (t != null) {
             try {
@@ -114,6 +142,21 @@ public class ZavoglesActivity extends Activity implements SurfaceHolder.Callback
                 Log.e(TAG, "join interrupted", e);
             }
         }
+    }
+
+    @Override
+    public void doFrame(long frameTimeNanos) {
+        if (!running) return;
+
+        if (lastFrameTimeNs == 0L || (frameTimeNanos - lastFrameTimeNs) >= MIN_FRAME_INTERVAL_NS) {
+            lastFrameTimeNs = frameTimeNanos;
+            synchronized (frameLock) {
+                vsyncPending = true;
+                frameLock.notifyAll();
+            }
+        }
+
+        Choreographer.getInstance().postFrameCallback(this);
     }
 
     @Override
@@ -136,7 +179,9 @@ public class ZavoglesActivity extends Activity implements SurfaceHolder.Callback
         }
         nativeOnResume();
         if (surfaceValid) {
-            nativeOnSurfaceCreated(surfaceView.getHolder().getSurface());
+            Surface s = surfaceView.getHolder().getSurface();
+            applySurfaceFrameRate(s);
+            nativeOnSurfaceCreated(s);
             startRenderThread();
         }
     }
@@ -181,7 +226,9 @@ public class ZavoglesActivity extends Activity implements SurfaceHolder.Callback
         Log.i(TAG, "Surface created");
         stopRenderThread();
         surfaceValid = true;
-        nativeOnSurfaceCreated(holder.getSurface());
+        Surface s = holder.getSurface();
+        applySurfaceFrameRate(s);
+        nativeOnSurfaceCreated(s);
         startRenderThread();
     }
 
@@ -201,12 +248,18 @@ public class ZavoglesActivity extends Activity implements SurfaceHolder.Callback
 
     private void renderLoop() {
         while (running) {
-            nativeOnFrame();
-            try {
-                Thread.sleep(16);
-            } catch (InterruptedException e) {
-                break;
+            synchronized (frameLock) {
+                while (running && !vsyncPending) {
+                    try {
+                        frameLock.wait();
+                    } catch (InterruptedException e) {
+                        break;
+                    }
+                }
+                if (!running) break;
+                vsyncPending = false;
             }
+            nativeOnFrame();
         }
         nativeOnRenderThreadExit();
     }
