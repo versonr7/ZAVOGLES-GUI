@@ -13,7 +13,7 @@ pub struct GameEntry {
     pub system: &'static str,
     pub subtitle: &'static str,
     pub rom_size: &'static str,
-    pub compat: &'static str,
+    pub play_time: &'static str,
     pub tile_color: Color,
 }
 
@@ -23,7 +23,7 @@ pub const GAMES: [GameEntry; 5] = [
         system: "Atari 2600",
         subtitle: "Native Rust  -  AAudio 44.1kHz",
         rom_size: "4 KB",
-        compat: "Playable",
+        play_time: "0m",
         tile_color: Color::new(0.11, 0.18, 0.30, 0.88),
     },
     GameEntry {
@@ -31,7 +31,7 @@ pub const GAMES: [GameEntry; 5] = [
         system: "Atari 2600",
         subtitle: "Multi-screen playfield & sprites",
         rom_size: "4 KB",
-        compat: "In-Game",
+        play_time: "0m",
         tile_color: Color::new(0.10, 0.22, 0.19, 0.84),
     },
     GameEntry {
@@ -39,7 +39,7 @@ pub const GAMES: [GameEntry; 5] = [
         system: "Atari 2600",
         subtitle: "2-player tanks & biplanes",
         rom_size: "2 KB",
-        compat: "Playable",
+        play_time: "0m",
         tile_color: Color::new(0.24, 0.17, 0.11, 0.84),
     },
     GameEntry {
@@ -47,7 +47,7 @@ pub const GAMES: [GameEntry; 5] = [
         system: "Atari 2600",
         subtitle: "Vertical scrolling jet shooter",
         rom_size: "4 KB",
-        compat: "In-Game",
+        play_time: "0m",
         tile_color: Color::new(0.10, 0.21, 0.27, 0.84),
     },
     GameEntry {
@@ -55,7 +55,7 @@ pub const GAMES: [GameEntry; 5] = [
         system: "Atari 2600",
         subtitle: "Classic arcade poly-counter audio",
         rom_size: "4 KB",
-        compat: "Playable",
+        play_time: "0m",
         tile_color: Color::new(0.19, 0.14, 0.25, 0.84),
     },
 ];
@@ -78,6 +78,7 @@ pub struct XmbState {
     wave_level: AtomicI32,     // 0=Off, 1=50%, 2=100%, 3=140%
     particle_level: AtomicI32, // 0=Off, 1=35%, 2=70%, 3=100%
     fps_overlay: AtomicBool,   // false=OFF, true=ON
+    grid_mode: AtomicBool,     // false = PS5 Row, true = Spacious Grid
 }
 
 impl XmbState {
@@ -90,6 +91,7 @@ impl XmbState {
             wave_level: AtomicI32::new(2),
             particle_level: AtomicI32::new(2),
             fps_overlay: AtomicBool::new(false),
+            grid_mode: AtomicBool::new(false),
         }
     }
 
@@ -112,6 +114,10 @@ impl XmbState {
 
     pub fn is_oled(&self) -> bool {
         self.theme_oled.load(Ordering::Acquire)
+    }
+
+    pub fn is_grid(&self) -> bool {
+        self.grid_mode.load(Ordering::Acquire)
     }
 
     pub fn wave_amp(&self) -> f32 {
@@ -154,7 +160,6 @@ impl XmbState {
         self.fps_overlay.load(Ordering::Acquire)
     }
 
-    // Legacy wrapper (kept for compatibility)
     pub fn handle_touch(&self, x: f32, screen_width: f32) {
         if x < screen_width * 0.33 {
             self.set_selected(0);
@@ -165,14 +170,13 @@ impl XmbState {
         }
     }
 
-    // Full (x, y) hit-testing for tabs, game tiles, Play pill & Settings rows
     pub fn handle_touch_xy(&self, x: f32, y: f32, w: f32, h: f32) -> TouchAction {
         if w <= 0.0 || h <= 0.0 {
             return TouchAction::None;
         }
         let pad_x = w * 0.055;
 
-        // 1. Top bar tabs
+        // 1. Top bar tabs + Row/Grid toggle
         if y < h * 0.155 {
             if x < pad_x + w * 0.105 {
                 self.set_selected(0);
@@ -180,7 +184,12 @@ impl XmbState {
             } else if x < pad_x + w * 0.235 {
                 self.set_selected(1);
                 return TouchAction::TabChanged(1);
-            } else if x > w - pad_x - w * 0.15 {
+            } else if x > w - pad_x - w * 0.25 && x < w - pad_x - w * 0.13 {
+                let next = !self.grid_mode.load(Ordering::Acquire);
+                self.grid_mode.store(next, Ordering::Release);
+                self.set_selected(0);
+                return TouchAction::TabChanged(0);
+            } else if x >= w - pad_x - w * 0.13 {
                 self.set_selected(2);
                 return TouchAction::TabChanged(2);
             }
@@ -191,36 +200,65 @@ impl XmbState {
 
         // 2. Games view hit-testing
         if tab == 0 {
-            let row_y = h * 0.175;
-            let sel_size = h * 0.145;
-            let small_size = h * 0.112;
-            let gap = w * 0.015;
             let sel_game = self.get_game_idx();
 
-            // Check horizontal icon row (5 games + 1 "+ ROM" tile)
-            if y >= row_y - 8.0 && y <= row_y + sel_size + 10.0 {
-                let mut cx = pad_x;
+            if self.is_grid() {
+                // Spacious 2-column Grid hit-testing (all 5 games + "+ ROM")
+                let cols = 2usize;
+                let grid_y = h * 0.185;
+                let gap_x = w * 0.025;
+                let gap_y = h * 0.028;
+                let card_w = (w - pad_x * 2.0 - gap_x) * 0.5;
+                let card_h = h * 0.19;
+
                 for i in 0..=GAMES.len() {
-                    let sz = if i == sel_game { sel_size } else { small_size };
-                    if x >= cx && x <= cx + sz {
+                    let col = i % cols;
+                    let row = i / cols;
+                    let cx = pad_x + (col as f32) * (card_w + gap_x);
+                    let cy = grid_y + (row as f32) * (card_h + gap_y);
+                    if x >= cx && x <= cx + card_w && y >= cy && y <= cy + card_h {
                         if i < GAMES.len() {
+                            if sel_game == i {
+                                return TouchAction::PlayGame(i as i32);
+                            }
                             self.game_idx.store(i as i32, Ordering::Release);
                             return TouchAction::GameSelected(i as i32);
                         } else {
                             return TouchAction::ImportRom;
                         }
                     }
-                    cx += sz + gap;
                 }
-            }
+            } else {
+                // PS5 Horizontal Row hit-testing
+                let row_y = h * 0.175;
+                let sel_size = h * 0.145;
+                let small_size = h * 0.112;
+                let gap = w * 0.015;
 
-            // Check Play pill button
-            let play_h = h * 0.074;
-            let play_x = pad_x;
-            let play_y = h * 0.80;
-            let play_w = w * 0.17;
-            if x >= play_x && x <= play_x + play_w && y >= play_y - 6.0 && y <= play_y + play_h + 6.0 {
-                return TouchAction::PlayGame(sel_game as i32);
+                if y >= row_y - 8.0 && y <= row_y + sel_size + 10.0 {
+                    let mut cx = pad_x;
+                    for i in 0..=GAMES.len() {
+                        let sz = if i == sel_game { sel_size } else { small_size };
+                        if x >= cx && x <= cx + sz {
+                            if i < GAMES.len() {
+                                self.game_idx.store(i as i32, Ordering::Release);
+                                return TouchAction::GameSelected(i as i32);
+                            } else {
+                                return TouchAction::ImportRom;
+                            }
+                        }
+                        cx += sz + gap;
+                    }
+                }
+
+                // Play pill button
+                let play_h = h * 0.074;
+                let play_x = pad_x;
+                let play_y = h * 0.80;
+                let play_w = w * 0.17;
+                if x >= play_x && x <= play_x + play_w && y >= play_y - 6.0 && y <= play_y + play_h + 6.0 {
+                    return TouchAction::PlayGame(sel_game as i32);
+                }
             }
         } else if tab == 2 {
             // 3. Settings vertical list hit-testing
@@ -285,7 +323,7 @@ pub fn draw_xmb_buttons<const V: usize, const I: usize>(
 ) {
 }
 
-// ===== PS5-style SDF Rounded Panels, Tiles & Play Pill =====
+// ===== PS5-style SDF Rounded Panels, Tiles, Grid Cards & Play Pill =====
 pub fn draw_xmb_rounded(
     rounded: &RoundedRenderer,
     matrix: &Mat4,
@@ -328,72 +366,133 @@ pub fn draw_xmb_rounded(
         ),
     }
 
+    // Top-right subtle pill for Grid/Row toggle
+    let toggle_w = w * 0.085;
+    let toggle_h = h * 0.046;
+    let toggle_x = w - pad_x - w * 0.225;
+    let toggle_y = top_y - h * 0.004;
+    rounded.draw_rect(
+        matrix,
+        Rect::from_coords(toggle_x, toggle_y, toggle_w, toggle_h),
+        toggle_h * 0.5,
+        if state.is_grid() {
+            Color::new(1.0, 1.0, 1.0, 0.18)
+        } else {
+            Color::new(1.0, 1.0, 1.0, 0.08)
+        },
+        1.2,
+        Color::new(1.0, 1.0, 1.0, 0.28),
+    );
+
     if tab == 0 {
-        // --- GAMES: Dynamic PS5 Horizontal Rounded Icon Row ---
-        let row_y = h * 0.175;
-        let sel_size = h * 0.145;
-        let small_size = h * 0.112;
-        let gap = w * 0.015;
         let sel_game = state.get_game_idx();
-        let mut cursor_x = pad_x;
 
-        for i in 0..=GAMES.len() {
-            let is_sel = i == sel_game;
-            let sz = if is_sel { sel_size } else { small_size };
-            let r = Rect::from_coords(cursor_x, row_y, sz, sz);
-            let radius = sz * 0.20;
-            let fill = if i < GAMES.len() {
-                GAMES[i].tile_color
-            } else {
-                Color::new(0.14, 0.16, 0.20, 0.55)
-            };
+        if state.is_grid() {
+            // --- SPACIOUS 2-COLUMN GRID (Peanuts Native inspired) ---
+            let cols = 2usize;
+            let grid_y = h * 0.185;
+            let gap_x = w * 0.025;
+            let gap_y = h * 0.028;
+            let card_w = (w - pad_x * 2.0 - gap_x) * 0.5;
+            let card_h = h * 0.19;
 
-            if is_sel {
+            for i in 0..=GAMES.len() {
+                let col = i % cols;
+                let row = i / cols;
+                let cx = pad_x + (col as f32) * (card_w + gap_x);
+                let cy = grid_y + (row as f32) * (card_h + gap_y);
+                let is_sel = i == sel_game;
+
                 rounded.draw_rect(
                     matrix,
-                    r,
-                    radius,
-                    fill,
-                    2.6,
-                    Color::new(0.96, 0.97, 1.0, 0.92),
+                    Rect::from_coords(cx, cy, card_w, card_h),
+                    h * 0.024,
+                    Color::new(0.07, 0.09, 0.13, 0.62),
+                    if is_sel { 2.4 } else { 1.2 },
+                    if is_sel {
+                        Color::new(0.96, 0.97, 1.0, 0.92)
+                    } else {
+                        Color::new(1.0, 1.0, 1.0, 0.14)
+                    },
                 );
-            } else {
+
+                // Inner square icon badge
+                let icon_sz = card_h * 0.62;
+                let icon_x = cx + card_h * 0.19;
+                let icon_y = cy + (card_h - icon_sz) * 0.5;
+                let icon_col = if i < GAMES.len() {
+                    GAMES[i].tile_color
+                } else {
+                    Color::new(0.14, 0.16, 0.20, 0.65)
+                };
                 rounded.draw_rect(
                     matrix,
-                    r,
-                    radius,
-                    fill,
-                    1.2,
-                    Color::new(1.0, 1.0, 1.0, 0.18),
+                    Rect::from_coords(icon_x, icon_y, icon_sz, icon_sz),
+                    icon_sz * 0.22,
+                    icon_col,
+                    1.0,
+                    Color::new(1.0, 1.0, 1.0, 0.20),
                 );
             }
-            cursor_x += sz + gap;
+        } else {
+            // --- PS5 HORIZONTAL ROUNDED ICON ROW ---
+            let row_y = h * 0.175;
+            let sel_size = h * 0.145;
+            let small_size = h * 0.112;
+            let gap = w * 0.015;
+            let mut cursor_x = pad_x;
+
+            for i in 0..=GAMES.len() {
+                let is_sel = i == sel_game;
+                let sz = if is_sel { sel_size } else { small_size };
+                let r = Rect::from_coords(cursor_x, row_y, sz, sz);
+                let radius = sz * 0.20;
+                let fill = if i < GAMES.len() {
+                    GAMES[i].tile_color
+                } else {
+                    Color::new(0.14, 0.16, 0.20, 0.55)
+                };
+
+                rounded.draw_rect(
+                    matrix,
+                    r,
+                    radius,
+                    fill,
+                    if is_sel { 2.6 } else { 1.2 },
+                    if is_sel {
+                        Color::new(0.96, 0.97, 1.0, 0.92)
+                    } else {
+                        Color::new(1.0, 1.0, 1.0, 0.18)
+                    },
+                );
+                cursor_x += sz + gap;
+            }
+
+            // Play true pill button (bottom-left)
+            let play_h = h * 0.074;
+            let play_r = Rect::from_coords(pad_x, h * 0.80, w * 0.17, play_h);
+            rounded.draw_rect(
+                matrix,
+                play_r,
+                play_h * 0.5,
+                Color::new(0.95, 0.96, 0.98, 0.95),
+                0.0,
+                no_border,
+            );
+
+            // Rounded glass local stats card (bottom-right)
+            let card_w = w * 0.30;
+            let card_h = h * 0.118;
+            let card_r = Rect::from_coords(w - pad_x - card_w, h * 0.77, card_w, card_h);
+            rounded.draw_rect(
+                matrix,
+                card_r,
+                h * 0.022,
+                Color::new(0.06, 0.08, 0.11, 0.58),
+                1.2,
+                Color::new(1.0, 1.0, 1.0, 0.15),
+            );
         }
-
-        // Play true pill button (bottom-left)
-        let play_h = h * 0.074;
-        let play_r = Rect::from_coords(pad_x, h * 0.80, w * 0.17, play_h);
-        rounded.draw_rect(
-            matrix,
-            play_r,
-            play_h * 0.5,
-            Color::new(0.95, 0.96, 0.98, 0.95),
-            0.0,
-            no_border,
-        );
-
-        // Rounded glass compatibility card (bottom-right)
-        let card_w = w * 0.30;
-        let card_h = h * 0.118;
-        let card_r = Rect::from_coords(w - pad_x - card_w, h * 0.77, card_w, card_h);
-        rounded.draw_rect(
-            matrix,
-            card_r,
-            h * 0.022,
-            Color::new(0.06, 0.08, 0.11, 0.58),
-            1.2,
-            Color::new(1.0, 1.0, 1.0, 0.15),
-        );
     } else if tab == 1 {
         // --- MEDIA: Minimal Rounded Save States Card ---
         let card_r = Rect::from_coords(pad_x, h * 0.24, w * 0.36, h * 0.22);
@@ -460,15 +559,7 @@ pub fn draw_xmb_text<const V: usize, const I: usize>(
     let nav_scale = (h * 0.036) / font.line_height;
     batch.px_range = 8.0 * nav_scale;
 
-    draw_text(
-        batch,
-        font,
-        "Games",
-        pad_x,
-        top_y,
-        nav_scale,
-        if tab == 0 { white } else { muted },
-    );
+    draw_text(batch, font, "Games", pad_x, top_y, nav_scale, if tab == 0 { white } else { muted });
     draw_text(
         batch,
         font,
@@ -479,6 +570,26 @@ pub fn draw_xmb_text<const V: usize, const I: usize>(
         if tab == 1 { white } else { muted },
     );
 
+     // Centered label inside Grid/Row toggle pill
+    let tgl_label = if state.is_grid() { "Row" } else { "Grid" };
+    let tgl_scale = (h * 0.028) / font.line_height;
+    batch.px_range = 8.0 * tgl_scale;
+    let tgl_w = w * 0.085;
+    let tgl_h = h * 0.046;
+    let tgl_x = w - pad_x - w * 0.225;
+    let tgl_y = top_y - h * 0.004;
+    let lbl_w = font.measure_text(tgl_label, tgl_scale);
+    draw_text(
+        batch,
+        font,
+        tgl_label,
+        tgl_x + (tgl_w - lbl_w) * 0.5,
+        tgl_y + (tgl_h - font.line_height * tgl_scale) * 0.5,
+        tgl_scale,
+        white,
+    );
+
+    batch.px_range = 8.0 * nav_scale;
     let settings_w = font.measure_text("Settings", nav_scale);
     draw_text(
         batch,
@@ -492,58 +603,114 @@ pub fn draw_xmb_text<const V: usize, const I: usize>(
 
     if tab == 0 {
         let sel_game = state.get_game_idx();
-        let game = &GAMES[sel_game];
 
-        // Selected game caption under icon row
-        let sub_scale = (h * 0.028) / font.line_height;
-        batch.px_range = 8.0 * sub_scale;
-        draw_text(batch, font, game.title, pad_x, h * 0.345, sub_scale, white);
-        let tw = font.measure_text(game.title, sub_scale);
-        draw_text(batch, font, "  |  ", pad_x + tw, h * 0.345, sub_scale, muted);
-        let pw = font.measure_text("  |  ", sub_scale);
-        draw_text(batch, font, game.system, pad_x + tw + pw, h * 0.345, sub_scale, soft);
+        if state.is_grid() {
+            // --- SPACIOUS 2-COLUMN GRID TEXT ---
+            let cols = 2usize;
+            let grid_y = h * 0.185;
+            let gap_x = w * 0.025;
+            let gap_y = h * 0.028;
+            let card_w = (w - pad_x * 2.0 - gap_x) * 0.5;
+            let card_h = h * 0.19;
 
-        // Centered "+ ROM" inside the last rounded tile
-        let small_size = h * 0.112;
-        let sel_size = h * 0.145;
-        let gap = w * 0.015;
-        let rom_scale = sub_scale * 0.82;
-        batch.px_range = 8.0 * rom_scale;
-        let rom_w = font.measure_text("+ ROM", rom_scale);
-        let rom_tile_x = pad_x + sel_size + small_size * ((GAMES.len() - 1) as f32) + gap * (GAMES.len() as f32);
-        let rom_x = rom_tile_x + (small_size - rom_w) * 0.5;
-        let rom_y = h * 0.175 + (small_size - font.line_height * rom_scale) * 0.5;
-        draw_text(batch, font, "+ ROM", rom_x, rom_y, rom_scale, soft);
+            let title_s = (h * 0.036) / font.line_height;
+            let sub_s = (h * 0.025) / font.line_height;
 
-        // Hero title
-        let title_scale = (h * 0.085) / font.line_height;
-        batch.px_range = 8.0 * title_scale;
-        draw_text(batch, font, game.title, pad_x, h * 0.635, title_scale, white);
+            for i in 0..=GAMES.len() {
+                let col = i % cols;
+                let row = i / cols;
+                let cx = pad_x + (col as f32) * (card_w + gap_x);
+                let cy = grid_y + (row as f32) * (card_h + gap_y);
+                let icon_sz = card_h * 0.62;
+                let text_x = cx + card_h * 0.19 + icon_sz + w * 0.022;
 
-        // Hero subtitle
-        let body_scale = (h * 0.028) / font.line_height;
-        batch.px_range = 8.0 * body_scale;
-        draw_text(batch, font, game.subtitle, pad_x, h * 0.735, body_scale, muted);
+                if i < GAMES.len() {
+                    let g = &GAMES[i];
+                    batch.px_range = 8.0 * title_s;
+                    draw_text(batch, font, g.title, text_x, cy + card_h * 0.22, title_s, white);
 
-        // Play button text (centered inside pill)
-        let play_scale = (h * 0.036) / font.line_height;
-        batch.px_range = 8.0 * play_scale;
-        let play_w = font.measure_text("Play", play_scale);
-        let play_x = pad_x + (w * 0.17 - play_w) * 0.5;
-        let play_y = h * 0.80 + (h * 0.074 - font.line_height * play_scale) * 0.5;
-        draw_text(batch, font, "Play", play_x, play_y, play_scale, dark);
+                    batch.px_range = 8.0 * sub_s;
+                    draw_text(batch, font, g.system, text_x, cy + card_h * 0.50, sub_s, soft);
+                    draw_text(batch, font, g.rom_size, text_x, cy + card_h * 0.68, sub_s, muted);
+                    draw_text(
+                        batch,
+                        font,
+                        g.play_time,
+                        text_x + w * 0.075,
+                        cy + card_h * 0.68,
+                        sub_s,
+                        muted,
+                    );
+                } else {
+                    // + ROM Card
+                    batch.px_range = 8.0 * title_s;
+                    draw_text(batch, font, "Import ROM", text_x, cy + card_h * 0.32, title_s, white);
+                    batch.px_range = 8.0 * sub_s;
+                    draw_text(
+                        batch,
+                        font,
+                        ".a26  /  .bin  /  .rom",
+                        text_x,
+                        cy + card_h * 0.58,
+                        sub_s,
+                        muted,
+                    );
+                }
+            }
+        } else {
+            // --- PS5 HORIZONTAL ROW TEXT ---
+            let game = &GAMES[sel_game];
+            let sub_scale = (h * 0.028) / font.line_height;
+            batch.px_range = 8.0 * sub_scale;
+            draw_text(batch, font, game.title, pad_x, h * 0.345, sub_scale, white);
+            let tw = font.measure_text(game.title, sub_scale);
+            draw_text(batch, font, "  |  ", pad_x + tw, h * 0.345, sub_scale, muted);
+            let pw = font.measure_text("  |  ", sub_scale);
+            draw_text(batch, font, game.system, pad_x + tw + pw, h * 0.345, sub_scale, soft);
 
-        // Compatibility card text (bottom-right)
-        let card_x = w - pad_x - w * 0.30 + w * 0.022;
-        let card_scale = (h * 0.024) / font.line_height;
-        let val_scale = (h * 0.032) / font.line_height;
-        batch.px_range = 8.0 * card_scale;
-        draw_text(batch, font, "Compatibility", card_x, h * 0.79, card_scale, muted);
-        draw_text(batch, font, "ROM Size", card_x + w * 0.165, h * 0.79, card_scale, muted);
+            // Centered "+ ROM" inside the last rounded tile
+            let small_size = h * 0.112;
+            let sel_size = h * 0.145;
+            let gap = w * 0.015;
+            let rom_scale = sub_scale * 0.82;
+            batch.px_range = 8.0 * rom_scale;
+            let rom_w = font.measure_text("+ ROM", rom_scale);
+            let rom_tile_x =
+                pad_x + sel_size + small_size * ((GAMES.len() - 1) as f32) + gap * (GAMES.len() as f32);
+            let rom_x = rom_tile_x + (small_size - rom_w) * 0.5;
+            let rom_y = h * 0.175 + (small_size - font.line_height * rom_scale) * 0.5;
+            draw_text(batch, font, "+ ROM", rom_x, rom_y, rom_scale, soft);
 
-        batch.px_range = 8.0 * val_scale;
-        draw_text(batch, font, game.compat, card_x, h * 0.83, val_scale, white);
-        draw_text(batch, font, game.rom_size, card_x + w * 0.165, h * 0.83, val_scale, white);
+            // Hero title
+            let title_scale = (h * 0.085) / font.line_height;
+            batch.px_range = 8.0 * title_scale;
+            draw_text(batch, font, game.title, pad_x, h * 0.635, title_scale, white);
+
+            // Hero subtitle
+            let body_scale = (h * 0.028) / font.line_height;
+            batch.px_range = 8.0 * body_scale;
+            draw_text(batch, font, game.subtitle, pad_x, h * 0.735, body_scale, muted);
+
+            // Play button text
+            let play_scale = (h * 0.036) / font.line_height;
+            batch.px_range = 8.0 * play_scale;
+            let play_w = font.measure_text("Play", play_scale);
+            let play_x = pad_x + (w * 0.17 - play_w) * 0.5;
+            let play_y = h * 0.80 + (h * 0.074 - font.line_height * play_scale) * 0.5;
+            draw_text(batch, font, "Play", play_x, play_y, play_scale, dark);
+
+            // Local stats card text (bottom-right: Play Time + ROM Size)
+            let card_x = w - pad_x - w * 0.30 + w * 0.022;
+            let card_scale = (h * 0.024) / font.line_height;
+            let val_scale = (h * 0.032) / font.line_height;
+            batch.px_range = 8.0 * card_scale;
+            draw_text(batch, font, "Play Time", card_x, h * 0.79, card_scale, muted);
+            draw_text(batch, font, "ROM Size", card_x + w * 0.155, h * 0.79, card_scale, muted);
+
+            batch.px_range = 8.0 * val_scale;
+            draw_text(batch, font, game.play_time, card_x, h * 0.83, val_scale, white);
+            draw_text(batch, font, game.rom_size, card_x + w * 0.155, h * 0.83, val_scale, white);
+        }
     } else if tab == 1 {
         // --- MEDIA ---
         let heading_scale = (h * 0.052) / font.line_height;
@@ -563,7 +730,7 @@ pub fn draw_xmb_text<const V: usize, const I: usize>(
             muted,
         );
     } else {
-        // --- SETTINGS (interactive PS5 white & gray) ---
+        // --- SETTINGS ---
         let heading_scale = (h * 0.052) / font.line_height;
         let row_scale = (h * 0.032) / font.line_height;
         let list_x = pad_x + w * 0.04 + w * 0.022;
@@ -591,7 +758,15 @@ pub fn draw_xmb_text<const V: usize, const I: usize>(
             draw_text(batch, font, labels[i], list_x, ry, row_scale, c);
 
             let vw = font.measure_text(values[i], row_scale);
-            draw_text(batch, font, values[i], list_right - vw, ry, row_scale, if i == sel_row { white } else { muted });
+            draw_text(
+                batch,
+                font,
+                values[i],
+                list_right - vw,
+                ry,
+                row_scale,
+                if i == sel_row { white } else { muted },
+            );
         }
     }
 }
