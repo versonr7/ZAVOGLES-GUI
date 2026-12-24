@@ -6,13 +6,42 @@ use glyphs_msdf::FONT_GLYPHS;
 
 use core::ffi::{c_int, c_void};
 use core::mem::MaybeUninit;
-use core::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, AtomicU32, AtomicU64, Ordering};
+use core::sync::atomic::{
+    AtomicBool, AtomicI32, AtomicPtr, AtomicU32, AtomicU64, AtomicU8, Ordering,
+};
 
 use za_gles::font::BitmapFont;
 use za_gles::{BackdropParams, BackdropRenderer, BatchRenderer, GlContext, RoundedRenderer};
 use za_math::Mat4;
 use za_sys::NativeWindow;
+use za_audio::{AudioOutput, UiSound, UiSynth};
 use za_xmb::{TouchAction, XmbState};
+
+// Lock-free UI sound queue (0=none, 1=Startup, 2=Tick, 3=Select, 4=Confirm, 5=Toggle)
+static PENDING_SOUND: AtomicU8 = AtomicU8::new(0);
+static AUDIO_INIT: AtomicBool = AtomicBool::new(false);
+static mut UI_AUDIO: Option<AudioOutput> = None;
+static mut UI_SYNTH: UiSynth = UiSynth::new(44100.0);
+static mut AUDIO_BUF: [i16; 735] = [0; 735]; // ~16.6 ms per frame at 44.1 kHz
+static mut AUDIO_POS: usize = 0;
+static mut AUDIO_LEN: usize = 0;
+
+#[inline]
+fn queue_ui_sound(code: u8) {
+    PENDING_SOUND.store(code, Ordering::Release);
+}
+
+#[inline]
+fn decode_ui_sound(code: u8) -> Option<UiSound> {
+    match code {
+        1 => Some(UiSound::Startup),
+        2 => Some(UiSound::Tick),
+        3 => Some(UiSound::Select),
+        4 => Some(UiSound::Confirm),
+        5 => Some(UiSound::Toggle),
+        _ => None,
+    }
+}
 
 // ===== LOGGING =====
 #[macro_export]
@@ -273,18 +302,23 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnTouch(
         if w > 0.0 && h > 0.0 {
             match XMB_STATE.handle_touch_xy(x, y, w, h) {
                 TouchAction::TabChanged(t) => {
+                    queue_ui_sound(3); // Select
                     logfox!("ZAVOGLES", "Tab: {}", t);
                 }
                 TouchAction::GameSelected(g) => {
+                    queue_ui_sound(2); // Tick
                     logfox!("ZAVOGLES", "Selected game: {}", g);
                 }
                 TouchAction::PlayGame(g) => {
+                    queue_ui_sound(4); // Confirm
                     logfox!("ZAVOGLES", "Play game requested: {}", g);
                 }
                 TouchAction::ImportRom => {
+                    queue_ui_sound(3); // Select
                     logfox!("ZAVOGLES", "Import ROM requested");
                 }
                 TouchAction::SettingChanged(s) => {
+                    queue_ui_sound(5); // Toggle
                     logfox!("ZAVOGLES", "Setting changed: {}", s);
                 }
                 TouchAction::None => {}
@@ -403,6 +437,36 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnFrame(
         // Compute time in f64 and wrap cleanly so u_time never drifts even after days
         let time_f64 = (frame as f64) / 60.0;
         let time = (time_f64 % 3200.0) as f32;
+
+        // --- UI Audio Engine (pure no_std procedural synth -> AAudio 44.1 kHz) ---
+        unsafe {
+            if !AUDIO_INIT.swap(true, Ordering::AcqRel) {
+                match AudioOutput::new(44100) {
+                    Ok(out) => {
+                        UI_AUDIO = Some(out);
+                        UI_SYNTH.trigger(UiSound::Startup);
+                        logfox!("ZAVOGLES", "UI Audio initialized (AAudio 44.1kHz)");
+                    }
+                    Err(e) => {
+                        logfox!("ZAVOGLES", "UI Audio init failed: {}", e);
+                    }
+                }
+            }
+            if let Some(out) = UI_AUDIO.as_mut() {
+                if let Some(snd) = decode_ui_sound(PENDING_SOUND.swap(0, Ordering::AcqRel)) {
+                    UI_SYNTH.trigger(snd);
+                }
+                if AUDIO_POS >= AUDIO_LEN {
+                    UI_SYNTH.fill_i16(&mut AUDIO_BUF);
+                    AUDIO_POS = 0;
+                    AUDIO_LEN = AUDIO_BUF.len();
+                }
+                let written = out.write_i16(&AUDIO_BUF[AUDIO_POS..AUDIO_LEN]);
+                if written > 0 {
+                    AUDIO_POS += written as usize;
+                }
+            }
+        }
 
         let matrix = Mat4::ortho(0.0, w, h, 0.0, -1.0, 1.0);
 
