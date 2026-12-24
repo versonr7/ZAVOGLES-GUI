@@ -6,8 +6,10 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
+import java.util.Calendar;
 import android.view.Choreographer;
 import android.view.MotionEvent;
 import android.view.Surface;
@@ -36,6 +38,7 @@ public class ZavoglesActivity extends Activity
     public static native void nativeOnDestroy();
     public static native void nativeOnTouch(float x, float y, int action);
     public static native void nativeOnShake(float intensity);
+    public static native void nativeOnSystemInfo(int hour, int minute, int batteryPct);
     public static native void nativeOnFrame();
     public static native void nativeOnRenderThreadExit();
 
@@ -54,6 +57,24 @@ public class ZavoglesActivity extends Activity
     private SensorManager sensorManager;
     private Sensor accelerometer;
     private float lastAccel = SensorManager.GRAVITY_EARTH;
+
+    // Periodic clock & battery update (every 5 seconds)
+    private long lastSysInfoNs = 0L;
+
+    private void pushSystemInfo() {
+        Calendar cal = Calendar.getInstance();
+        int hour = cal.get(Calendar.HOUR_OF_DAY);
+        int minute = cal.get(Calendar.MINUTE);
+        int battery = -1;
+        try {
+            BatteryManager bm = (BatteryManager) getSystemService(Context.BATTERY_SERVICE);
+            if (bm != null) {
+                battery = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+            }
+        } catch (Exception ignored) {
+        }
+        nativeOnSystemInfo(hour, minute, battery);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -147,6 +168,11 @@ public class ZavoglesActivity extends Activity
     @Override
     public void doFrame(long frameTimeNanos) {
         if (!running) return;
+
+        if (lastSysInfoNs == 0L || (frameTimeNanos - lastSysInfoNs) >= 5_000_000_000L) {
+            lastSysInfoNs = frameTimeNanos;
+            pushSystemInfo();
+        }
 
         if (lastFrameTimeNs == 0L || (frameTimeNanos - lastFrameTimeNs) >= MIN_FRAME_INTERVAL_NS) {
             lastFrameTimeNs = frameTimeNanos;

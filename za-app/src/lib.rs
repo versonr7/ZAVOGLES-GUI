@@ -49,6 +49,10 @@ static CURRENT_FPS: AtomicU32 = AtomicU32::new(0);
 static FPS_FRAMES: AtomicU32 = AtomicU32::new(0);
 static FPS_LAST_NS: AtomicU64 = AtomicU64::new(0);
 
+static CLOCK_HOUR: AtomicI32 = AtomicI32::new(0);
+static CLOCK_MIN: AtomicI32 = AtomicI32::new(0);
+static BATTERY_PCT: AtomicI32 = AtomicI32::new(-1);
+
 fn now_ns() -> u64 {
     let mut ts = libc::timespec {
         tv_sec: 0,
@@ -300,6 +304,19 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnShake(
 }
 
 #[no_mangle]
+pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnSystemInfo(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    hour: i32,
+    minute: i32,
+    battery_pct: i32,
+) {
+    CLOCK_HOUR.store(hour.clamp(0, 23), Ordering::Release);
+    CLOCK_MIN.store(minute.clamp(0, 59), Ordering::Release);
+    BATTERY_PCT.store(battery_pct.clamp(-1, 100), Ordering::Release);
+}
+
+#[no_mangle]
 pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnFrame(
     _env: *mut c_void,
     _class: *mut c_void,
@@ -383,7 +400,9 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnFrame(
             FPS_LAST_NS.store(t_now, Ordering::Relaxed);
         }
 
-        let time = (frame as f32) / 60.0;
+        // Compute time in f64 and wrap cleanly so u_time never drifts even after days
+        let time_f64 = (frame as f64) / 60.0;
+        let time = (time_f64 % 3200.0) as f32;
 
         let matrix = Mat4::ortho(0.0, w, h, 0.0, -1.0, 1.0);
 
@@ -453,7 +472,33 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnFrame(
             batch.begin_frame();
             batch.is_msdf = true;
             za_xmb::draw_xmb_text(batch, &XMB_STATE, font, w, h);
-                      if XMB_STATE.fps_overlay() {
+                      // Live Clock + Battery % (top bar open space)
+            {
+                use core::fmt::Write;
+                let mut sys_buf = heapless::String::<24>::new();
+                let hh = CLOCK_HOUR.load(Ordering::Acquire);
+                let mm = CLOCK_MIN.load(Ordering::Acquire);
+                let bat = BATTERY_PCT.load(Ordering::Acquire);
+                if bat >= 0 {
+                    let _ = core::write!(sys_buf, "{:02}:{:02}  {}%", hh, mm, bat);
+                } else {
+                    let _ = core::write!(sys_buf, "{:02}:{:02}", hh, mm);
+                }
+                let sys_scale = (h * 0.028) / font.line_height;
+                batch.px_range = 8.0 * sys_scale;
+                let sys_color = za_math::Color::new(0.82, 0.86, 0.92, 0.86);
+                za_gles::font::draw_text(
+                    batch,
+                    font,
+                    sys_buf.as_str(),
+                    w * 0.285,
+                    h * 0.080,
+                    sys_scale,
+                    sys_color,
+                );
+            }
+
+            if XMB_STATE.fps_overlay() {
                 use core::fmt::Write;
                 let mut fps_buf = heapless::String::<16>::new();
                 let _ = core::write!(fps_buf, "FPS: {}", CURRENT_FPS.load(Ordering::Acquire));

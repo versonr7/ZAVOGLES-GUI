@@ -202,14 +202,14 @@ impl XmbState {
         if tab == 0 {
             let sel_game = self.get_game_idx();
 
-            if self.is_grid() {
-                // Spacious 2-column Grid hit-testing (all 5 games + "+ ROM")
-                let cols = 2usize;
-                let grid_y = h * 0.185;
-                let gap_x = w * 0.025;
-                let gap_y = h * 0.028;
-                let card_w = (w - pad_x * 2.0 - gap_x) * 0.5;
-                let card_h = h * 0.19;
+                        if self.is_grid() {
+                // Spacious 3-column Grid hit-testing (all 5 games + "+ ROM" in 2 rows)
+                let cols = 3usize;
+                let grid_y = h * 0.20;
+                let gap_x = w * 0.020;
+                let gap_y = h * 0.032;
+                let card_w = (w - pad_x * 2.0 - gap_x * 2.0) / 3.0;
+                let card_h = h * 0.22;
 
                 for i in 0..=GAMES.len() {
                     let col = i % cols;
@@ -387,14 +387,14 @@ pub fn draw_xmb_rounded(
     if tab == 0 {
         let sel_game = state.get_game_idx();
 
-        if state.is_grid() {
-            // --- SPACIOUS 2-COLUMN GRID (Peanuts Native inspired) ---
-            let cols = 2usize;
-            let grid_y = h * 0.185;
-            let gap_x = w * 0.025;
-            let gap_y = h * 0.028;
-            let card_w = (w - pad_x * 2.0 - gap_x) * 0.5;
-            let card_h = h * 0.19;
+                if state.is_grid() {
+            // --- SPACIOUS 3-COLUMN GRID (2 clean rows, room for the wave below) ---
+            let cols = 3usize;
+            let grid_y = h * 0.20;
+            let gap_x = w * 0.020;
+            let gap_y = h * 0.032;
+            let card_w = (w - pad_x * 2.0 - gap_x * 2.0) / 3.0;
+            let card_h = h * 0.22;
 
             for i in 0..=GAMES.len() {
                 let col = i % cols;
@@ -417,8 +417,8 @@ pub fn draw_xmb_rounded(
                 );
 
                 // Inner square icon badge
-                let icon_sz = card_h * 0.62;
-                let icon_x = cx + card_h * 0.19;
+                let icon_sz = card_h * 0.56;
+                let icon_x = cx + card_h * 0.16;
                 let icon_y = cy + (card_h - icon_sz) * 0.5;
                 let icon_col = if i < GAMES.len() {
                     GAMES[i].tile_color
@@ -605,16 +605,16 @@ pub fn draw_xmb_text<const V: usize, const I: usize>(
         let sel_game = state.get_game_idx();
 
         if state.is_grid() {
-            // --- SPACIOUS 2-COLUMN GRID TEXT ---
-            let cols = 2usize;
-            let grid_y = h * 0.185;
-            let gap_x = w * 0.025;
-            let gap_y = h * 0.028;
-            let card_w = (w - pad_x * 2.0 - gap_x) * 0.5;
-            let card_h = h * 0.19;
+            // --- SPACIOUS 3-COLUMN GRID TEXT ---
+            let cols = 3usize;
+            let grid_y = h * 0.20;
+            let gap_x = w * 0.020;
+            let gap_y = h * 0.032;
+            let card_w = (w - pad_x * 2.0 - gap_x * 2.0) / 3.0;
+            let card_h = h * 0.22;
 
-            let title_s = (h * 0.036) / font.line_height;
-            let sub_s = (h * 0.025) / font.line_height;
+            let title_s = (h * 0.030) / font.line_height;
+            let sub_s = (h * 0.022) / font.line_height;
 
             for i in 0..=GAMES.len() {
                 let col = i % cols;
@@ -622,25 +622,17 @@ pub fn draw_xmb_text<const V: usize, const I: usize>(
                 let cx = pad_x + (col as f32) * (card_w + gap_x);
                 let cy = grid_y + (row as f32) * (card_h + gap_y);
                 let icon_sz = card_h * 0.62;
-                let text_x = cx + card_h * 0.19 + icon_sz + w * 0.022;
+                let text_x = cx + card_h * 0.19 + icon_sz + w * 0.014;
 
                 if i < GAMES.len() {
                     let g = &GAMES[i];
                     batch.px_range = 8.0 * title_s;
-                    draw_text(batch, font, g.title, text_x, cy + card_h * 0.22, title_s, white);
+                    draw_text(batch, font, g.title, text_x, cy + card_h * 0.20, title_s, white);
 
                     batch.px_range = 8.0 * sub_s;
-                    draw_text(batch, font, g.system, text_x, cy + card_h * 0.50, sub_s, soft);
-                    draw_text(batch, font, g.rom_size, text_x, cy + card_h * 0.68, sub_s, muted);
-                    draw_text(
-                        batch,
-                        font,
-                        g.play_time,
-                        text_x + w * 0.075,
-                        cy + card_h * 0.68,
-                        sub_s,
-                        muted,
-                    );
+                    draw_text(batch, font, g.system, text_x, cy + card_h * 0.46, sub_s, soft);
+                    draw_text(batch, font, g.rom_size, text_x, cy + card_h * 0.63, sub_s, muted);
+                    draw_text(batch, font, g.play_time, text_x, cy + card_h * 0.77, sub_s, muted);
                 } else {
                     // + ROM Card
                     batch.px_range = 8.0 * title_s;
