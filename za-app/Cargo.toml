@@ -24,7 +24,7 @@ libc = { version = "0.2", default-features = false }
 package = "com.versonr7.zavogles"
 build_targets = ["aarch64-linux-android"]
 java_sources = "java"  # ← ADD THIS! Points to za-app/java/
-res = "res"
+resources = "res"
 
 [package.metadata.android.sdk]
 min_sdk_version = 28
