@@ -3,9 +3,13 @@ name: Build Android (za-app)
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
     branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 env:
   CARGO_TERM_COLOR: always
@@ -54,6 +58,18 @@ jobs:
           link-to-sdk: true
           local-cache: true
 
+      - name: Restore permanent signing keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            mkdir -p "$HOME/.android"
+            printf '%s' "$KEYSTORE_B64" | tr -d '\n\r ' | base64 -d > "$HOME/.android/debug.keystore"
+            echo "Permanent keystore restored."
+          else
+            echo "No keystore secret found; using ephemeral debug keystore."
+          fi
+
       - name: Build Debug APK
         run: cargo apk2 build -p za-app
         env:
@@ -64,3 +80,10 @@ jobs:
         with:
           name: za-debug-apk
           path: target/debug/apk/*.apk
+
+      - name: Create GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: target/debug/apk/*.apk
+          generate_release_notes: true
