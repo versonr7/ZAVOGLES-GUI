@@ -516,7 +516,7 @@ pub extern "C" fn Java_com_versonr7_zavogles_ZavoglesActivity_nativeOnFrame(
                 FONT_ATLAS_W,
                 FONT_ATLAS_H,
                 FONT_GLYPHS,
-                48.0,
+                60.0,
             ) {
                 Ok(font) => {
                     FONT_STORAGE.write(font);

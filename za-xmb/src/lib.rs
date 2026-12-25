@@ -715,10 +715,19 @@ pub fn draw_xmb_text<const V: usize, const I: usize>(
         draw_text(
             batch,
             font,
-            "Zero-alloc snapshots (coming soon)",
+            "Developers can add photos,",
             pad_x + w * 0.025,
-            h * 0.345,
-            body_scale * 0.82,
+            h * 0.340,
+            body_scale * 0.76,
+            muted,
+        );
+        draw_text(
+            batch,
+            font,
+            "system media & save states",
+            pad_x + w * 0.025,
+            h * 0.378,
+            body_scale * 0.76,
             muted,
         );
     } else {

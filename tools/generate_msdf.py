@@ -3,14 +3,14 @@ import os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-FONT_PATH = "/usr/share/fonts/dejavu/DejaVuSans.ttf"
+FONT_PATH = "tools/IBM_Plex_Sans_Arabic/IBMPlexSansArabic-Medium.ttf"
 ATLAS_SIZE = 1024
-FONT_SIZE = 48
-GLYPHS_PER_ROW = 16
+FONT_SIZE = 60
+GLYPHS_PER_ROW = 10
 START_CHAR, END_CHAR = 32, 127
 OUTPUT_DIR = "assets"
-DISTANCE_RANGE = 4
-PADDING = 4
+DISTANCE_RANGE = 6
+PADDING = 6
 
 
 def compute_sdf(inside: np.ndarray, dist_range: float) -> np.ndarray:

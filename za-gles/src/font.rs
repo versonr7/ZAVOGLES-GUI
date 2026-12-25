@@ -76,12 +76,12 @@ pub fn draw_text<const MAX_VERTICES: usize, const MAX_INDICES: usize>(
             // استخدام الإزاحات الصحيحة
             let draw_x = x + g.x_offset * scale;
             let draw_y = y + g.y_offset * scale;
-            
+
             let rect = Rect::from_coords(draw_x, draw_y, g.width * scale, g.height * scale);
-            
+
             // ✅ إزالة القلب نهائياً (استخدام g.uv_y مباشرة)
             let uv = Rect::from_coords(g.uv_x, g.uv_y, g.uv_w, g.uv_h);
-            
+
             batch.draw_quad(rect, uv, color);
             x += g.advance * scale;
         }

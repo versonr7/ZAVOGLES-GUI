@@ -521,7 +521,7 @@ void main() {
         float sd = median(tex_color.r, tex_color.g, tex_color.b);
         float opacity;
 #ifdef GL_OES_standard_derivatives
-        vec2 unit_range = vec2(8.0) / vec2(1024.0, 1024.0);
+        vec2 unit_range = vec2(12.0) / vec2(1024.0, 1024.0);
         vec2 screen_tex_size = vec2(1.0) / max(fwidth(v_uv), vec2(0.00001));
         float screen_px_range = max(0.5 * dot(unit_range, screen_tex_size), 1.0);
         opacity = clamp(screen_px_range * (sd - 0.5) + 0.5, 0.0, 1.0);

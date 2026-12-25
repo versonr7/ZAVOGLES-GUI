@@ -52,11 +52,16 @@ dependencies = [
  "heapless",
  "libc",
  "libm",
+ "za-audio",
  "za-gles",
  "za-math",
  "za-sys",
  "za-xmb",
 ]
+
+[[package]]
+name = "za-audio"
+version = "0.1.0"
 
 [[package]]
 name = "za-gles"
