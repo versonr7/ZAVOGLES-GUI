@@ -613,8 +613,8 @@ pub fn draw_xmb_text<const V: usize, const I: usize>(
             let card_w = (w - pad_x * 2.0 - gap_x * 2.0) / 3.0;
             let card_h = h * 0.22;
 
-            let title_s = (h * 0.030) / font.line_height;
-            let sub_s = (h * 0.022) / font.line_height;
+            let title_s = (h * 0.026) / font.line_height;
+            let sub_s = (h * 0.021) / font.line_height;
 
             for i in 0..=GAMES.len() {
                 let col = i % cols;
@@ -760,5 +760,30 @@ pub fn draw_xmb_text<const V: usize, const I: usize>(
                 if i == sel_row { white } else { muted },
             );
         }
+
+        // --- CREDITS (Right column of Settings) ---
+        let cred_x = pad_x + w * 0.635;
+        let cred_title_s = (h * 0.036) / font.line_height;
+        let cred_lbl_s = (h * 0.020) / font.line_height;
+        let cred_name_s = (h * 0.024) / font.line_height;
+
+        draw_text(batch, font, "Credits", cred_x, start_y, cred_title_s, white);
+
+        draw_text(batch, font, "Creator", cred_x, start_y + h * 0.09, cred_lbl_s, muted);
+        draw_text(batch, font, "versonr7", cred_x, start_y + h * 0.128, cred_name_s, white);
+
+        draw_text(batch, font, "AI Engineering", cred_x, start_y + h * 0.21, cred_lbl_s, muted);
+        draw_text(
+            batch,
+            font,
+            "Gemini helium & hydrogen",
+            cred_x,
+            start_y + h * 0.248,
+            cred_name_s,
+            soft,
+        );
+
+        draw_text(batch, font, "Contributors", cred_x, start_y + h * 0.33, cred_lbl_s, muted);
+        draw_text(batch, font, "Open for PRs", cred_x, start_y + h * 0.368, cred_name_s, muted);
     }
 }

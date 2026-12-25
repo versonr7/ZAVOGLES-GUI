@@ -497,6 +497,7 @@ void main() {
 "#;
 
 pub const WAVE_FRAGMENT_SHADER: &str = r#"
+#extension GL_OES_standard_derivatives : enable
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -516,10 +517,18 @@ void main() {
     vec4 tex_color = texture2D(u_texture, v_uv);
     
     if (u_is_msdf > 0.5) {
-        // وضع MSDF (للنصوص)
+        // المعادلة القياسية الرسمية من msdfgen لحساب screenPxRange لكل حجم خط
         float sd = median(tex_color.r, tex_color.g, tex_color.b);
+        float opacity;
+#ifdef GL_OES_standard_derivatives
+        vec2 unit_range = vec2(8.0) / vec2(1024.0, 1024.0);
+        vec2 screen_tex_size = vec2(1.0) / max(fwidth(v_uv), vec2(0.00001));
+        float screen_px_range = max(0.5 * dot(unit_range, screen_tex_size), 1.0);
+        opacity = clamp(screen_px_range * (sd - 0.5) + 0.5, 0.0, 1.0);
+#else
         float screen_px_dist = u_px_range * (sd - 0.5);
-        float opacity = clamp(screen_px_dist + 0.5, 0.0, 1.0);
+        opacity = clamp(screen_px_dist + 0.5, 0.0, 1.0);
+#endif
         gl_FragColor = vec4(v_color.rgb, v_color.a * opacity);
     } else {
         // الوضع العادي (للألعاب)
