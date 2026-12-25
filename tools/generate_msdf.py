@@ -3,7 +3,7 @@ import os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-FONT_PATH = "tools/IBM_Plex_Sans_Arabic/IBMPlexSansArabic-Medium.ttf"
+FONT_PATH = "tools/IBM_Plex_Sans_Arabic/IBMPlexSansArabic-Regular.ttf"
 ATLAS_SIZE = 1024
 FONT_SIZE = 60
 GLYPHS_PER_ROW = 10
@@ -13,29 +13,38 @@ DISTANCE_RANGE = 6
 PADDING = 6
 
 
-def compute_sdf(inside: np.ndarray, dist_range: float) -> np.ndarray:
-    h, w = inside.shape
+def compute_sdf(coverage: np.ndarray, dist_range: float) -> np.ndarray:
+    """Sub-pixel anti-aliased SDF (eliminates 1-bit staircase jaggedness)."""
+    h, w = coverage.shape
+    inside = coverage > 0.5
     padded = np.pad(inside, 1, mode="constant", constant_values=False)
-    diff = (
+    aa_edge = (coverage > 0.02) & (coverage < 0.98)
+    topo_edge = (
         (padded[1:-1, 1:-1] != padded[:-2, 1:-1])
         | (padded[1:-1, 1:-1] != padded[2:, 1:-1])
         | (padded[1:-1, 1:-1] != padded[1:-1, :-2])
         | (padded[1:-1, 1:-1] != padded[1:-1, 2:])
     )
-    edge_y, edge_x = np.nonzero(diff)
+    edge_mask = aa_edge | topo_edge
+    edge_y, edge_x = np.nonzero(edge_mask)
     if edge_y.size == 0:
         return np.zeros((h, w), dtype=np.float32)
 
     gy, gx = np.mgrid[0:h, 0:w].astype(np.float32)
     ey = edge_y.astype(np.float32)
     ex = edge_x.astype(np.float32)
+    ecov = coverage[edge_y, edge_x].astype(np.float32)
 
-    # حساب أقصر مسافة إقليدية إلى حافة الحرف
+    # Exact distance to nearest sub-pixel edge (using coverage fraction offset)
     dy = gy[:, :, None] - ey[None, None, :]
     dx = gx[:, :, None] - ex[None, None, :]
-    dist = np.sqrt(np.min(dx * dx + dy * dy, axis=2))
+    base_dist = np.sqrt(dx * dx + dy * dy)
+    offset = np.abs(ecov - 0.5)[None, None, :]
+    min_dist = np.min(base_dist + offset, axis=2)
 
-    signed = np.where(inside, dist, -dist)
+    signed = np.where(inside, min_dist, -min_dist)
+    # Preserve smooth sub-pixel coverage right on the boundary pixels
+    signed = np.where(aa_edge, (coverage - 0.5), signed)
     return np.clip(0.5 + signed / (2.0 * dist_range), 0.0, 1.0)
 
 
@@ -56,7 +65,7 @@ def generate_glyph(char: str, font, cell_w: int, cell_h: int, top_ref: int):
 
     bbox = draw.textbbox((ox, oy), char, font=font)
     arr = np.array(img, dtype=np.float32) / 255.0
-    sdf = compute_sdf(arr > 0.5, DISTANCE_RANGE)
+    sdf = compute_sdf(arr, DISTANCE_RANGE)
 
     alpha = np.full_like(sdf, 1.0)
     rgba = np.stack([sdf, sdf, sdf, alpha], axis=-1)
