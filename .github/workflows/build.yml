@@ -79,11 +79,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: za-debug-apk
-          path: target/debug/apk/*.apk
+          path: target/debug/apk/za_app.apk
 
       - name: Create GitHub Release on tag
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: target/debug/apk/*.apk
+          files: target/debug/apk/za_app.apk
           generate_release_notes: true
